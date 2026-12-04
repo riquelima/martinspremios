@@ -153,16 +153,18 @@ O projeto foi adaptado para rodar na Vercel com Edge CDN + Serverless Functions 
 - `package.json` + `scripts/build-vercel.mjs`: gera `.vercel_public/` (assets estáticos, `_next/static`, `mirror/` e `manifest.json` servidos direto pela CDN da Vercel) e `.vercel_server_data/` (HTMLs anônimos/autenticados e `_next/data/*.json` servidos por função serverless, preservando troca de sessão e fallback de rotas dinâmicas).
 - `vercel.json`: configura build, rewrites (`/api/*`, `/_health`, `/_next/data/*`, `/*`) e cache headers.
 - `api/page.mjs`: serve as páginas capturadas (`index.html` vs `index.auth.html`), `_next/data/*.json` (`.json` vs `.auth.json`), fallback de rotas dinâmicas e `/_health`.
-- `api/proxy.mjs`: roteia `/api/*` de acordo com as variáveis de ambiente.
+- `api/proxy.mjs` + `lib/supabase-backend.mjs`: backend completo em Node.js integrado ao Supabase (`mp_*` tables + RPCs `SECURITY DEFINER`), cobrindo cadastro, login, sessão, carteira, depósito PIX, saques, apostas, cancelamento de pule, preferências, notificações e catálogos. Se `CLONE_BRIDGE_URL` ou `CLONE_UPSTREAM_URL` forem definidos, encaminha `/api/*` para eles.
 
 ### Variáveis de ambiente na Vercel
 
 | Variável | Descrição |
 |---|---|
-| `CLONE_BRIDGE_URL` | **(Recomendado para backend ao vivo)** URL pública de uma instância rodando `server.py` (ex.: VPS/Docker/túnel com `CLONE_HOST=0.0.0.0`). Sem ela, o `/api/*` responde em modo preview estático (porque `anacional.net` e `blp.cfsismal.com` exigem navegador real atrás do desafio Cloudflare). |
-| `CLONE_BRIDGE_SECRET` | Segredo opcional enviado no header `X-Bridge-Secret` entre a Vercel (`api/proxy.mjs` / `api/page.mjs`) e o `server.py` externo. |
+| `SUPABASE_URL` | URL do projeto Supabase (padrão já configurado para o projeto `supabase-intelektus`). |
+| `SUPABASE_ANON_KEY` | Chave pública `anon` do Supabase (as operações passam por RPCs `SECURITY DEFINER` e todas as tabelas `mp_*` têm RLS habilitado). |
+| `SUPABASE_SERVICE_ROLE_KEY` | *(Opcional)* Chave service_role caso deseje usar acesso administrativo direto. |
+| `CLONE_BRIDGE_URL` | *(Opcional)* Só use se quiser encaminhar `/api/*` para um `server.py` externo em vez de usar o backend no Supabase. |
+| `CLONE_BRIDGE_SECRET` | *(Opcional)* Segredo enviado no header `X-Bridge-Secret` quando usar `CLONE_BRIDGE_URL`. |
 | `CLONE_DISABLE_DEVTOOL` | Defina `1` para desativar o detector de DevTools no build da Vercel e nos assets estáticos. |
-| `CLONE_UPSTREAM_URL` | Alternativa caso você aponte para uma API própria sem proteção de bot do Cloudflare. |
 
 ### Como subir
 

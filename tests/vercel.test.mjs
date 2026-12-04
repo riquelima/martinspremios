@@ -133,23 +133,28 @@ test("api/page.mjs serves /, /apostas (anon vs cookie auth), /_health, /_next/da
   assert.equal(notFound.statusCode, 404);
 });
 
-test("api/proxy.mjs handles static-preview mode and CLONE_BRIDGE_URL forwarding", async () => {
+test("api/proxy.mjs handles Supabase mode and CLONE_BRIDGE_URL forwarding", async () => {
   delete process.env.CLONE_BRIDGE_URL;
   delete process.env.CLONE_UPSTREAM_URL;
 
   const hc = await callHandler(proxyHandler, { url: "/api/proxy?__path=healthcheck" });
   assert.equal(hc.statusCode, 200);
-  assert.equal(JSON.parse(hc.body.toString()).mode, "static-preview");
+  assert.equal(JSON.parse(hc.body.toString()).mode, "supabase");
 
   const userAnon = await callHandler(proxyHandler, { url: "/api/proxy?__path=gateway/user" });
   assert.equal(userAnon.statusCode, 401);
 
-  const otherApi = await callHandler(proxyHandler, {
-    method: "POST",
-    url: "/api/proxy?__path=gateway/auth/access",
-    body: { username: "123", password: "456" },
-  });
-  assert.equal(otherApi.statusCode, 503);
+  const methodsRes = await callHandler(proxyHandler, { url: "/api/proxy?__path=gateway/wallet/methods" });
+  assert.equal(methodsRes.statusCode, 200);
+  assert.ok(Array.isArray(JSON.parse(methodsRes.body.toString()).groups));
+
+  const lotteriesRes = await callHandler(proxyHandler, { url: "/api/proxy?__path=gateway/lotteries/popular" });
+  assert.equal(lotteriesRes.statusCode, 200);
+  assert.ok(Array.isArray(JSON.parse(lotteriesRes.body.toString()).games));
+
+  const casinoRes = await callHandler(proxyHandler, { url: "/api/proxy?__path=gateway/casino/games" });
+  assert.equal(casinoRes.statusCode, 200);
+  assert.ok(Array.isArray(JSON.parse(casinoRes.body.toString()).games));
 
   // Spin up a local mock bridge server to test proxy forwarding + auth cookie sync
   const mockBridge = http.createServer((req, res) => {

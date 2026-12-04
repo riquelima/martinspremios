@@ -1,3 +1,5 @@
+import { handleSupabaseApi } from "../lib/supabase-backend.mjs";
+
 const HOP_BY_HOP = new Set([
   "host",
   "content-length",
@@ -100,26 +102,37 @@ export default async function handler(req, res) {
 
   const bridgeUrl = (process.env.CLONE_BRIDGE_URL || "").replace(/\/+$/, "");
   const upstreamUrl = (process.env.CLONE_UPSTREAM_URL || "").replace(/\/+$/, "");
+  const body = await readRawBody(req);
 
   if (!bridgeUrl && !upstreamUrl) {
-    if (apiSubpath === "/healthcheck") {
-      return sendJson(res, 200, { ok: true, mode: "static-preview" });
+    let bodyObj = {};
+    if (body && body.length) {
+      try {
+        bodyObj = JSON.parse(body.toString("utf8"));
+      } catch {
+        bodyObj = {};
+      }
     }
-    if (apiSubpath === "/gateway/user") {
-      return sendJson(res, 401, {
+    try {
+      const result = await handleSupabaseApi({
+        method: req.method || "GET",
+        apiSubpath,
+        queryParams: url.searchParams,
+        headers: req.headers,
+        bodyObj,
+      });
+      if (result.setCookies?.length) {
+        res.setHeader("Set-Cookie", result.setCookies);
+      }
+      return sendJson(res, result.status || 200, result.body ?? {});
+    } catch (err) {
+      return sendJson(res, 500, {
         success: false,
-        status: 401,
-        message:
-          "Modo preview estatico: defina CLONE_BRIDGE_URL na Vercel para conectar ao backend.",
+        status: 500,
+        title: "Erro!",
+        message: err?.message || String(err),
       });
     }
-    return sendJson(res, 503, {
-      success: false,
-      status: 503,
-      title: "Bridge nao configurada",
-      message:
-        "Defina CLONE_BRIDGE_URL na Vercel apontando para o servidor bridge (server.py), ou CLONE_UPSTREAM_URL para um backend proprio.",
-    });
   }
 
   const targetUrl = bridgeUrl
@@ -135,8 +148,6 @@ export default async function handler(req, res) {
   if (bridgeUrl && process.env.CLONE_BRIDGE_SECRET) {
     fwdHeaders["x-bridge-secret"] = process.env.CLONE_BRIDGE_SECRET;
   }
-
-  const body = await readRawBody(req);
   let upstreamRes;
   try {
     upstreamRes = await fetch(targetUrl, {
@@ -163,7 +174,11 @@ export default async function handler(req, res) {
   for (const [k, v] of upstreamRes.headers.entries()) {
     const kl = k.toLowerCase();
     if (PASS_RESP_HEADERS.has(kl)) {
-      res.setHeader(k, v);
+      const cleanVal =
+        kl === "content-type" && String(v).includes(",")
+          ? String(v).split(",")[0].trim()
+          : v;
+      res.setHeader(k, cleanVal);
     }
   }
   if (!upstreamRes.headers.has("content-type")) {

@@ -76,7 +76,11 @@ async function isAuthenticated(req) {
     }
   }
 
-  return cookies.clone_authed === "1" || Boolean(cookies.v8s9);
+  return (
+    cookies.clone_authed === "1" ||
+    Boolean(cookies.mp_session) ||
+    Boolean(cookies.v8s9)
+  );
 }
 
 function send(res, status, body, contentType, extraHeaders = {}) {
@@ -108,6 +112,7 @@ export default async function handler(req, res) {
       JSON.stringify({
         ok: true,
         mode: "vercel",
+        supabase_configured: true,
         bridge_configured: Boolean(process.env.CLONE_BRIDGE_URL),
         upstream_configured: Boolean(process.env.CLONE_UPSTREAM_URL),
       }),
