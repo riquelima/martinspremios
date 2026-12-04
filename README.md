@@ -1,0 +1,200 @@
+# A Nacional — clone local
+
+Clone funcional de <https://anacional.net/>. O frontend (Next.js, Pages Router)
+está espelhado em `public/`; o backend continua sendo o do site original
+(`blp.cfsismal.com`), acessado da mesma forma que o original acessa.
+
+```bash
+./run.sh            # http://127.0.0.1:8765
+```
+
+Precisa de Python 3.11+ e Playwright:
+
+```bash
+pip3 install playwright
+python3 -m playwright install chromium
+```
+
+---
+
+## Como funciona
+
+O site original é um app Next.js (Pages Router) que fala com o backend por
+uma rewrite do próprio Next:
+
+```
+/api/gateway/...   ->   https://blp.cfsismal.com/gateway/...
+```
+
+É por isso que o bundle do cliente usa `baseURL: "/api"`. O clone reproduz
+essa rewrite em `server.py`:
+
+| rota local | destino |
+|---|---|
+| `/api/*` | `https://anacional.net/api/*` (via bridge) → `blp.cfsismal.com` |
+| `/*` | página capturada em `public/<rota>/index.html` |
+| `/_next/*` | `public/mirror/anacional.net/_next/*` |
+| `/assets/*` | `public/assets/*` |
+| `/mirror/<host>/*` | `public/mirror/<host>/*` |
+
+### Por que o proxy roda dentro de um navegador
+
+`blp.cfsismal.com` está atrás do Cloudflare com proteção de bot: qualquer
+cliente HTTP simples (curl, urllib, node fetch) recebe o desafio *"Just a
+moment..."* e um **403**. Só um Chromium real passa.
+
+Por isso o `server.py` sobe um Chromium headless que fica na origem
+`https://anacional.net` e é ele que executa as requisições de `/api/*`.
+A sessão do usuário vive nesse navegador do servidor — o mesmo cookie vale
+para o site original.
+
+O bridge precisa rodar a **página real do app** (e não um documento em
+branco), porque é o JavaScript do app que grava os cookies de ponto/terminal
+(`w8n4`, `j5h1`, `p3y2`, `t92m`). Sem eles o backend responde
+`422 POINT_DATA_MISSING` e desloga o usuário.
+
+### Sessão
+
+O login é o do site original: o formulário posta em `/api/gateway/auth/access`
+e o backend devolve o JWT + cookies. Não há credencial no clone — a senha do
+usuário nunca é guardada localmente. Depois do login o servidor recarrega a
+página do app no bridge para que os cookies de ponto sejam gravados de novo.
+
+Como a sessão fica no Chromium do servidor, reiniciar o servidor encerra a
+sessão: é só logar de novo.
+
+---
+
+## O que foi capturado
+
+- **43 rotas** do app, em duas versões cada:
+  - `public/<rota>/index.html` —.visitante anônimo
+  - `public/<rota>/index.auth.html` —visitante logado
+  O servidor escolhe a versão certa conforme o estado da sessão.
+- **311 chunks** JS/CSS, todos os `_next/data/<buildId>/*.json` do Pages Router
+  e todos os assets da pasta `/assets` do site.
+- Rotas dinâmicas (`/cassino/jogo/<slug>`, `/cassino/categorias/<slug>`)
+  caem para o capture da rota-pai mais próxima.
+
+## Verificação feita
+
+Roteira comparando o clone com o site original, no mesmo navegador:
+
+| rota | clone | original |
+|---|---|---|
+| `/` | OK | OK |
+| `/apostas` | OK | OK |
+| `/deposito` | OK | OK |
+| `/extrato` | OK | OK |
+| `/cassino` | OK | OK |
+| `/perfil` + sub-rotas | OK | OK |
+| `/resultados` | OK | OK |
+| `/loterias/*` | OK | OK |
+| `/pesquisa` | OK | OK |
+| `/esportes` `/prev-market` `/saque` `/bingo` `/relatorios` `/recarga` `/cotacoes` | OK | OK |
+| `/amigos` `/livro-dos-sonhos` `/baixar-aplicativo` | OK | OK |
+
+Login feito pelo formulário real do clone: entra, mostra *Olá, Henrique*,
+saldo, carteira, extrato com saldo, PIX cadastrado, lista de apostas, cassino
+com jogos, resultados do dia.
+
+### QR code do PIX
+
+Funciona igual ao original. O QR é gerado no cliente (react-qr-code está no
+bundle) a partir do payload PIX que o backend devolve — não há dependência de
+servidor. O fluxo completo foi testado: valor → bônus → *Escaneie o QR code
+PIX* → QR + código copia-e-cola + timer de expiração. Ver
+`docs/screenshots/clone_deposito_qr.png`.
+
+---
+
+## Diferenças conhecidas (todas iguais às do site original)
+
+1. **Detector de DevTools.** O app original instala um detector que, com o
+   DevTools aberto, dispara um alerta e joga o usuário para a home. O clone
+   mantém esse comportamento. Para trabalhar no clone sem isso:
+
+   ```bash
+   CLONE_DISABLE_DEVTOOL=1 ./run.sh
+   ```
+
+2. **`custom.js` e `twitter-icon-120x120`.** O CDN `image.boxnary.com`
+   responde `403 AccessDenied` para esses dois arquivos — está quebrado no
+   site original também (o `_MIRROR-REPORT.txt` do VibeCloner registra as
+   mesmas duas falhas). Afeta só tracking, não o funcionamento.
+
+3. **Fontes de terceiro** (`bt-app-static-themes.sptpub.com`) e analytics
+   (Google Tag Manager, Clarity, Meta Pixel) seguem carregando da rede.
+   Quando não há internet, o app funciona, mas esses blocos ficam vazios.
+
+4. **Os dados vêm do backend ao vivo**, então o clone mostra números de hoje.
+   O HTML capturado tem o payload do momento da captura; o cliente atualiza
+   o que for mudando.
+
+---
+
+## Ferramentas
+
+```bash
+python3 capture.py https://anacional.net 04680968508   # recaptura as rotas
+python3 fill_gaps.py                                  # busca assets faltando
+python3 check_assets.py                               # checa referências quebradas
+```
+
+`capture.py` usa as mesmas credenciais do clone (via `CLONE_PASSWORD`) só para
+capturar a versão logada das páginas. `check_assets.py` deve sair com
+`missing targets: 0` (as rotas dinâmicas que sobram são resolvidas pelo
+fallback de rota-pai).
+
+## Deploy na Vercel
+
+O projeto foi adaptado para rodar na Vercel com Edge CDN + Serverless Functions em Node.js (sem dependências externas):
+
+- `package.json` + `scripts/build-vercel.mjs`: gera `.vercel_public/` (assets estáticos, `_next/static`, `mirror/` e `manifest.json` servidos direto pela CDN da Vercel) e `.vercel_server_data/` (HTMLs anônimos/autenticados e `_next/data/*.json` servidos por função serverless, preservando troca de sessão e fallback de rotas dinâmicas).
+- `vercel.json`: configura build, rewrites (`/api/*`, `/_health`, `/_next/data/*`, `/*`) e cache headers.
+- `api/page.mjs`: serve as páginas capturadas (`index.html` vs `index.auth.html`), `_next/data/*.json` (`.json` vs `.auth.json`), fallback de rotas dinâmicas e `/_health`.
+- `api/proxy.mjs`: roteia `/api/*` de acordo com as variáveis de ambiente.
+
+### Variáveis de ambiente na Vercel
+
+| Variável | Descrição |
+|---|---|
+| `CLONE_BRIDGE_URL` | **(Recomendado para backend ao vivo)** URL pública de uma instância rodando `server.py` (ex.: VPS/Docker/túnel com `CLONE_HOST=0.0.0.0`). Sem ela, o `/api/*` responde em modo preview estático (porque `anacional.net` e `blp.cfsismal.com` exigem navegador real atrás do desafio Cloudflare). |
+| `CLONE_BRIDGE_SECRET` | Segredo opcional enviado no header `X-Bridge-Secret` entre a Vercel (`api/proxy.mjs` / `api/page.mjs`) e o `server.py` externo. |
+| `CLONE_DISABLE_DEVTOOL` | Defina `1` para desativar o detector de DevTools no build da Vercel e nos assets estáticos. |
+| `CLONE_UPSTREAM_URL` | Alternativa caso você aponte para uma API própria sem proteção de bot do Cloudflare. |
+
+### Como subir
+
+```bash
+# Testar o build e o servidor exatamente como na Vercel:
+npm run build
+npm start            # http://127.0.0.1:3000
+
+# Rodar suíte de testes:
+npm test
+
+# Deploy direto pela CLI da Vercel (ou conectando o repositório no painel da Vercel):
+npx vercel --prod
+```
+
+---
+
+## Estrutura
+
+```
+server.py                   servidor local Python + Playwright bridge (também pode rodar como bridge externo)
+vercel.json                 configuração de build, rewrites e functions da Vercel
+package.json                scripts de build, simulação local e testes
+scripts/build-vercel.mjs    prepara .vercel_public/ e .vercel_server_data/ a partir de public/
+scripts/local-vercel-sim.mjs simula a execução da Vercel localmente na porta 3000
+lib/clone.mjs               roteamento, fallback dinâmico, auth-switching e rewrite de HTML
+api/page.mjs                Serverless Function para páginas e _next/data
+api/proxy.mjs               Serverless Function para /api/* (bridge, upstream ou preview estático)
+capture.py                  recaptura as rotas do site original
+fill_gaps.py                baixa os assets que as páginas referenciam
+check_assets.py             verifica referências quebradas
+run.sh                      launcher local Python
+public/                     o clone capturado
+docs/screenshots/           evidências dos testes
+```

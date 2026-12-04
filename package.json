@@ -1,0 +1,14 @@
+{
+  "name": "a-nacional-clone",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node scripts/build-vercel.mjs",
+    "start": "node scripts/local-vercel-sim.mjs",
+    "test": "node --test tests/vercel.test.mjs"
+  }
+}

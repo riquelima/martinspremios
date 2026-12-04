@@ -1,0 +1,20 @@
+VibeCloner — Relatório de Mirror
+==================================
+URL: https://anacional.net/
+Capturado em: 2026-12-04T16:59:28.821Z
+
+Recursos detectados na página: 180
+Assets estáticos tentados: 166
+Baixados para o mirror: 164
+Falharam: 2
+
+FALHAS (URL — tipo — erro):
+---------------------------
+[script] HTTP 403
+    https://image.boxnary.com/web/assets/33e8b4be-8e18-48d3-aa67-c9b6a2c72a32/scripts/custom.js
+[link] HTTP 403
+    https://image.boxnary.com/web/assets/33e8b4be-8e18-48d3-aa67-c9b6a2c72a32/twitter-icon-120x120
+
+Obs.: recursos que falharam mantêm a URL original no HTML (carregam
+da web quando o clone é servido com internet). Envie este arquivo
+para diagnóstico se algo estiver faltando.

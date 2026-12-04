@@ -1,0 +1,172 @@
+import fs from "node:fs";
+import path from "node:path";
+import {
+  contentTypeFor,
+  parseCookies,
+  resolveNextDataFile,
+  resolvePageFile,
+  resolveSafeFile,
+  rewriteHtml,
+  stripDevtoolGuard,
+} from "../lib/clone.mjs";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const SERVER_DATA_DIR = path.join(ROOT, ".vercel_server_data");
+const PUBLIC_DIR = path.join(ROOT, "public");
+const DATA_DIR = fs.existsSync(SERVER_DATA_DIR) ? SERVER_DATA_DIR : PUBLIC_DIR;
+const DISABLE_DEVTOOL = process.env.CLONE_DISABLE_DEVTOOL === "1";
+
+const AUTH_TTL_MS = 4000;
+let authCache = { ts: 0, value: false };
+let mirrorSet = null;
+
+function getMirrorSet() {
+  if (mirrorSet !== null) return mirrorSet;
+  const manifestPath = path.join(DATA_DIR, "_mirror_manifest.json");
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const keys = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      mirrorSet = new Set(keys);
+      return mirrorSet;
+    } catch {
+      mirrorSet = new Set();
+      return mirrorSet;
+    }
+  }
+  mirrorSet = false;
+  return mirrorSet;
+}
+
+function isMirrored(host, reqPath) {
+  const clean = (reqPath || "").replace(/^\/+/, "");
+  if (!clean) return false;
+  const set = getMirrorSet();
+  if (set instanceof Set) {
+    return set.has(`${host}/${clean}`);
+  }
+  return resolveSafeFile(PUBLIC_DIR, `mirror/${host}/${clean}`) !== null;
+}
+
+async function isAuthenticated(req) {
+  const cookies = parseCookies(req.headers.cookie || "");
+  const bridgeUrl = (process.env.CLONE_BRIDGE_URL || "").replace(/\/+$/, "");
+
+  if (bridgeUrl) {
+    const now = Date.now();
+    if (now - authCache.ts < AUTH_TTL_MS) {
+      return authCache.value;
+    }
+    try {
+      const headers = {};
+      if (process.env.CLONE_BRIDGE_SECRET) {
+        headers["x-bridge-secret"] = process.env.CLONE_BRIDGE_SECRET;
+      }
+      const r = await fetch(`${bridgeUrl}/_auth`, {
+        headers,
+        signal: AbortSignal.timeout(2000),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        const authed = Boolean(data && data.authenticated);
+        authCache = { ts: now, value: authed };
+        return authed;
+      }
+    } catch {
+      // Fall back to cookie signal if bridge check times out
+    }
+  }
+
+  return cookies.clone_authed === "1" || Boolean(cookies.v8s9);
+}
+
+function send(res, status, body, contentType, extraHeaders = {}) {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body, "utf8");
+  res.statusCode = status;
+  res.setHeader("Content-Type", contentType);
+  res.setHeader("Content-Length", String(buf.length));
+  for (const [k, v] of Object.entries(extraHeaders)) {
+    res.setHeader(k, v);
+  }
+  if (res.req?.method === "HEAD") {
+    res.end();
+  } else {
+    res.end(buf);
+  }
+}
+
+export default async function handler(req, res) {
+  const url = new URL(req.url || "/", "http://localhost");
+  const rawPath = url.searchParams.has("__path")
+    ? url.searchParams.get("__path") || "/"
+    : url.pathname;
+  const reqPath = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+
+  if (reqPath === "/_health") {
+    return send(
+      res,
+      200,
+      JSON.stringify({
+        ok: true,
+        mode: "vercel",
+        bridge_configured: Boolean(process.env.CLONE_BRIDGE_URL),
+        upstream_configured: Boolean(process.env.CLONE_UPSTREAM_URL),
+      }),
+      "application/json; charset=utf-8",
+      { "Cache-Control": "no-store" }
+    );
+  }
+
+  const authed = await isAuthenticated(req);
+
+  if (reqPath.startsWith("/_next/data/")) {
+    const rest = reqPath.slice("/_next/data/".length);
+    const dataFile = resolveNextDataFile(rest, authed, DATA_DIR);
+    if (dataFile) {
+      return send(
+        res,
+        200,
+        fs.readFileSync(dataFile),
+        "application/json; charset=utf-8",
+        { "Cache-Control": "no-store" }
+      );
+    }
+  }
+
+  const pageFile = resolvePageFile(reqPath, authed, DATA_DIR);
+  if (pageFile) {
+    const html = rewriteHtml(fs.readFileSync(pageFile, "utf8"), isMirrored);
+    return send(res, 200, html, "text/html; charset=utf-8", {
+      "Cache-Control": "no-store",
+    });
+  }
+
+  // Fallback for static files if invoked directly without CDN hit
+  const staticCandidates = [];
+  if (reqPath.startsWith("/_next/")) {
+    staticCandidates.push(`mirror/anacional.net${reqPath}`, `mirror${reqPath}`);
+  } else if (reqPath === "/manifest.json") {
+    staticCandidates.push("mirror/anacional.net/manifest.json", "manifest.json");
+  } else {
+    staticCandidates.push(reqPath.replace(/^\/+/, ""));
+  }
+
+  for (const cand of staticCandidates) {
+    const file =
+      resolveSafeFile(DATA_DIR, cand) || resolveSafeFile(PUBLIC_DIR, cand);
+    if (file) {
+      let data = fs.readFileSync(file);
+      if (DISABLE_DEVTOOL && file.endsWith(".js")) {
+        data = Buffer.from(stripDevtoolGuard(data.toString("utf8")), "utf8");
+      }
+      return send(res, 200, data, contentTypeFor(file));
+    }
+  }
+
+  return send(
+    res,
+    404,
+    `<!doctype html><meta charset="utf-8"><h1>404</h1><p>rota nao capturada: ${reqPath.replace(/[<>&"]/g, "")}</p>`,
+    "text/html; charset=utf-8",
+    { "Cache-Control": "no-store" }
+  );
+}
