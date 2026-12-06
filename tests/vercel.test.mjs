@@ -85,6 +85,14 @@ test("rewriteHtml rewrites anacional.net and mirrored URLs", () => {
   assert.ok(out.includes(`src="https://image.boxnary.com/logo.png"`));
 });
 
+test("rewriteHtml replaces the support phone in page payloads", () => {
+  const raw = `<script>{"supportPhone":"21923690621","promoterPhone":"+5571689464863"}</script>`;
+  const out = rewriteHtml(raw, () => false);
+  assert.ok(out.includes(`"supportPhone":"71993138881"`));
+  assert.ok(out.includes(`"promoterPhone":"+5571993138881"`));
+  assert.ok(!out.includes("21923690621"));
+});
+
 test("resolvePageFile and resolveNextDataFile switch auth vs anon and fallback dynamic routes", () => {
   const anonApostas = resolvePageFile("/apostas", false, SERVER_DATA);
   const authApostas = resolvePageFile("/apostas", true, SERVER_DATA);
