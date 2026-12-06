@@ -4,7 +4,7 @@
   "outputDirectory": ".vercel_public",
   "functions": {
     "api/page.mjs": {
-      "includeFiles": [".vercel_server_data/**", "public/assets/brand/**"]
+      "includeFiles": ".vercel_server_data/**"
     },
     "api/proxy.mjs": {
       "includeFiles": "lib/catalog-seed.json"
