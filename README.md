@@ -180,6 +180,32 @@ O projeto foi adaptado para rodar na Vercel com Edge CDN + Serverless Functions 
 | `CLONE_BRIDGE_SECRET` | *(Opcional)* Segredo enviado no header `X-Bridge-Secret` quando usar `CLONE_BRIDGE_URL`. |
 | `CLONE_DISABLE_DEVTOOL` | Defina `1` para desativar o detector de DevTools no build da Vercel e nos assets estáticos. |
 
+### Pagamentos PIX com Efí
+
+Com as variáveis `EFI_*` configuradas, o depósito deixa de ser simulado e passa a ser uma cobrança Pix real da Efí:
+
+1. `/api/gateway/wallet/deposit` cria a cobrança (`POST /v2/cob`), insere o depósito pendente e grava o `txid` da Efí (`mp_deposits.provider_txid`).
+2. A Efí chama o webhook `POST /api/webhooks/efi?hmac=<segredo>` quando o Pix é pago. O handler **relê a cobrança na API da Efí** (`GET /v2/cob/:txid`) antes de creditar; o corpo do callback nunca é confiado sozinho.
+3. O depósito é creditado de forma idempotente (`mp_rpc_confirm_deposit_by_txid`) e o repasse automático é enviado para `EFI_PAYOUT_KEY` (`PUT /v3/gn/pix/:idEnvio`), retendo `EFI_FEE_PERCENT` (padrão 2%) e registrando `payout_status`/`payout_ref`/`payout_error` no depósito.
+
+Sem essas variáveis o fluxo antigo (PIX de demonstração + confirmação manual do admin) continua funcionando.
+
+| Variável | Descrição |
+|---|---|
+| `EFI_ENV` | `homolog` (padrão) ou `production`. |
+| `EFI_CLIENT_ID` / `EFI_CLIENT_SECRET` | Credenciais da aplicação criada na conta Efí. |
+| `EFI_CERT_P12_BASE64` / `EFI_CERT_PASSPHRASE` | Certificado `.p12` em base64 (obrigatório em toda requisição, por mTLS). |
+| `EFI_CERT_PEM` / `EFI_KEY_PEM` | Alternativa ao `.p12`. |
+| `EFI_PIX_KEY` | Chave Pix da conta Efí. |
+| `EFI_WEBHOOK_URL` | URL registrada na Efí (ex.: `https://www.sistemadiamante.shop/api/webhooks/efi?hmac=<segredo>&ignorar=`). |
+| `EFI_WEBHOOK_HMAC` | Segredo comparado no parâmetro `hmac` de cada callback. |
+| `EFI_WEBHOOK_SKIP_MTLS` | `1` quando o host do webhook não valida o certificado de cliente da Efí (caso da Vercel). A segurança então depende do HMAC + IP da Efí + releitura da cobrança. |
+| `EFI_PAYOUT_KEY` / `EFI_PAYOUT_CPF` | Destino do repasse automático e documento do titular (opcional). |
+| `EFI_FEE_PERCENT` | Percentual retido no repasse (padrão `2`). |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Obrigatória no modo Efí**: as RPCs de confirmação/repasse só aceitam `service_role`. |
+
+A migração que cria as colunas e RPCs está em `supabase/migrations/20261206120000_efi_deposits.sql` (já aplicada no projeto Supabase). Para registrar o webhook na Efí depois de configurar as variáveis: `node scripts/efi-setup.mjs`.
+
 ### Como subir
 
 ```bash
