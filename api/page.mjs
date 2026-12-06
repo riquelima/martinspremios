@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  absolutizeBrandUrl,
   applyBrandLogo,
   contentTypeFor,
   parseCookies,
@@ -149,7 +150,13 @@ export default async function handler(req, res) {
 
   const pageFile = resolvePageFile(reqPath, authed, DATA_DIR);
   if (pageFile) {
-    const html = rewriteHtml(fs.readFileSync(pageFile, "utf8"), isMirrored);
+    const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() || (process.env.VERCEL ? "https" : "http");
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+    const origin = host ? `${proto}://${host}` : "";
+    const html = absolutizeBrandUrl(
+      rewriteHtml(fs.readFileSync(pageFile, "utf8"), isMirrored),
+      origin
+    );
     return send(res, 200, html, "text/html; charset=utf-8", {
       "Cache-Control": "no-store",
     });
