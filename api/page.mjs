@@ -124,7 +124,10 @@ export default async function handler(req, res) {
   }
 
   if (reqPath === "/admin" || reqPath === "/admin/" || reqPath === "/admin/index.html") {
-    const adminPage = path.join(ROOT, "admin", "admin.html");
+    const bundledAdmin = path.join(DATA_DIR, "_admin.html");
+    const adminPage = fs.existsSync(bundledAdmin)
+      ? bundledAdmin
+      : path.join(ROOT, "admin", "admin.html");
     if (fs.existsSync(adminPage)) {
       return send(res, 200, fs.readFileSync(adminPage), "text/html; charset=utf-8", {
         "Cache-Control": "no-store",

@@ -127,7 +127,14 @@ function main() {
     }
   }
 
-  // 5. Write mirror manifest for O(1) lookup in api/page.mjs
+  // 5. Copy the admin panel into the server data bundle (served by api/page.mjs at /admin)
+  const adminSrc = path.join(ROOT, "admin", "admin.html");
+  if (fs.existsSync(adminSrc)) {
+    copyFileEnsuringDir(adminSrc, path.join(VERCEL_SERVER_DATA, "_admin.html"));
+    serverCount++;
+  }
+
+  // 6. Write mirror manifest for O(1) lookup in api/page.mjs
   fs.writeFileSync(
     path.join(VERCEL_SERVER_DATA, "_mirror_manifest.json"),
     JSON.stringify(mirroredKeys)
