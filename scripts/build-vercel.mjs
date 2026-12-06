@@ -10,7 +10,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DEVTOOL_GUARD, DEVTOOL_PATCH } from "../lib/clone.mjs";
+import { DEVTOOL_GUARD, DEVTOOL_PATCH, patchAppJs } from "../lib/clone.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const PUBLIC_DIR = path.join(ROOT, "public");
@@ -47,10 +47,13 @@ function walkFiles(dir, base = dir, acc = []) {
 }
 
 const maybePatchJs = (buf, filePath) => {
-  if (!DISABLE_DEVTOOL || !filePath.endsWith(".js")) return buf;
-  const text = buf.toString("utf8");
-  if (!text.includes(DEVTOOL_GUARD)) return buf;
-  return Buffer.from(text.replaceAll(DEVTOOL_GUARD, DEVTOOL_PATCH), "utf8");
+  if (!filePath.endsWith(".js")) return buf;
+  let text = buf.toString("utf8");
+  text = patchAppJs(text);
+  if (DISABLE_DEVTOOL && text.includes(DEVTOOL_GUARD)) {
+    text = text.replaceAll(DEVTOOL_GUARD, DEVTOOL_PATCH);
+  }
+  return Buffer.from(text, "utf8");
 };
 
 function main() {

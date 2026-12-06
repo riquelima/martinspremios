@@ -9,6 +9,7 @@ import {
   BUILD_ID,
   DEVTOOL_GUARD,
   isAppRoute,
+  patchAppJs,
   resolveNextDataFile,
   resolvePageFile,
   resolveSafeFile,
@@ -91,6 +92,14 @@ test("rewriteHtml replaces the support phone in page payloads", () => {
   assert.ok(out.includes(`"supportPhone":"71993138881"`));
   assert.ok(out.includes(`"promoterPhone":"+5571993138881"`));
   assert.ok(!out.includes("21923690621"));
+});
+
+test("patchAppJs guards the deposit page birthDate call", () => {
+  const src = 'birthDate:u?.birthDate.replaceAll(/\\D/g,"")??""';
+  const out = patchAppJs(src);
+  assert.ok(out.includes('typeof u?.birthDate=="string"'));
+  assert.ok(!out.includes('u?.birthDate.replaceAll'));
+  assert.equal(patchAppJs("const x = 1;"), "const x = 1;");
 });
 
 test("resolvePageFile and resolveNextDataFile switch auth vs anon and fallback dynamic routes", () => {
