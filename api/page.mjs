@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  applyBrandLogo,
   contentTypeFor,
   parseCookies,
   resolveNextDataFile,
@@ -121,6 +122,15 @@ export default async function handler(req, res) {
     );
   }
 
+  if (reqPath === "/admin" || reqPath === "/admin/" || reqPath === "/admin/index.html") {
+    const adminPage = path.join(ROOT, "admin", "admin.html");
+    if (fs.existsSync(adminPage)) {
+      return send(res, 200, fs.readFileSync(adminPage), "text/html; charset=utf-8", {
+        "Cache-Control": "no-store",
+      });
+    }
+  }
+
   const authed = await isAuthenticated(req);
 
   if (reqPath.startsWith("/_next/data/")) {
@@ -130,7 +140,7 @@ export default async function handler(req, res) {
       return send(
         res,
         200,
-        fs.readFileSync(dataFile),
+        applyBrandLogo(fs.readFileSync(dataFile, "utf8")),
         "application/json; charset=utf-8",
         { "Cache-Control": "no-store" }
       );

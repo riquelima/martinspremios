@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build-vercel.mjs",
-    "start": "node scripts/local-vercel-sim.mjs",
+    "start": "CLONE_DISABLE_DEVTOOL=1 node scripts/local-vercel-sim.mjs",
     "test": "node --test tests/vercel.test.mjs"
   }
 }

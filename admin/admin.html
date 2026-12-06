@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2b7fff" />
+<title>Banca Diamante · Administração</title>
+<link rel="icon" type="image/png" href="/assets/brand/logo.png" />
+<link rel="apple-touch-icon" href="/assets/brand/logo.png" />
+<style>
+  @font-face {
+    font-family: "AppSans";
+    src: url("/_next/static/media/07454f8ad8aaac57-s.p.2kjei9psvcorz.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    /* mesmos tokens do sistema (template blue) */
+    --brand: #2b7fff;
+    --brand-hover: #155dfc;
+    --brand-click: #1447e6;
+    --brand-soft: #dbeafe;
+    --brand-soft-2: #eff6ff;
+    --text: #333333;
+    --text-2: #808080;
+    --text-3: #b3b3b3;
+    --bg: #f2f2f2;
+    --surface: #ffffff;
+    --stroke: #e5e5e5;
+    --stroke-2: #cccccc;
+    --success: #00a63e;
+    --success-bg: #dcfce7;
+    --warning: #b7791f;
+    --warning-bg: #fef3c7;
+    --error: #f20d0d;
+    --error-bg: #fee2e2;
+    --gold: #b58a2b;
+    --radius: 16px;
+    --radius-sm: 12px;
+    --shadow: 0 10px 30px rgba(21, 87, 192, 0.10);
+    --font: "AppSans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background:
+      radial-gradient(1200px 500px at 100% -10%, var(--brand-soft-2), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+
+  /* ---------- Login ---------- */
+  #login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+  .login-card {
+    width: 100%; max-width: 400px;
+    background: var(--surface);
+    border: 1px solid var(--stroke);
+    border-radius: 24px;
+    padding: 30px 24px 26px;
+    box-shadow: var(--shadow);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 52px; height: 52px; flex: none;
+    border-radius: 14px;
+    background: var(--brand-soft-2);
+    border: 1px solid var(--brand-soft);
+    display: grid; place-items: center;
+    overflow: hidden;
+  }
+  .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
+  .brand-name { font-weight: 800; font-size: 17px; line-height: 1.1; }
+  .brand-name small {
+    display: block; margin-top: 3px;
+    color: var(--brand); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  .login-card h1 { font-size: 22px; margin: 24px 0 6px; }
+  .login-card .sub { color: var(--text-2); font-size: 14px; margin: 0 0 22px; }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; margin-bottom: 7px;
+    font-size: 12px; font-weight: 700; color: var(--text-2);
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .field input, .search {
+    width: 100%;
+    padding: 13px 14px;
+    background: var(--surface);
+    border: 1px solid var(--stroke);
+    border-radius: 12px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field input:focus, .search:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .pass-wrap { position: relative; }
+  .pass-wrap input { padding-right: 46px; }
+  .pass-toggle {
+    position: absolute; inset: 0 0 0 auto; width: 44px;
+    display: grid; place-items: center;
+    background: none; border: none; color: var(--text-2);
+  }
+  .pass-toggle:hover { color: var(--text); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 16px;
+    border: 1px solid var(--stroke);
+    border-radius: 12px;
+    background: var(--surface);
+    font-weight: 700;
+    transition: background 0.15s, transform 0.06s, opacity 0.15s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-hover); }
+  .btn-soft { background: var(--brand-soft-2); border-color: var(--brand-soft); color: var(--brand-click); }
+  .btn-success { background: var(--success-bg); border-color: transparent; color: var(--success); }
+  .btn-danger { background: var(--error-bg); border-color: transparent; color: var(--error); }
+  .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+  .btn-block { width: 100%; }
+  .login-error { color: var(--error); font-size: 13px; min-height: 18px; margin-top: 10px; }
+
+  /* ---------- App shell ---------- */
+  #app { display: none; min-height: 100dvh; }
+  .shell { display: block; }
+  .main {
+    padding: 18px 16px calc(96px + var(--safe-bottom));
+    max-width: 1200px; margin: 0 auto;
+    min-width: 0;
+  }
+  .topbar {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; margin-bottom: 16px;
+  }
+  .topbar h2 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+  .topbar .muted { color: var(--text-2); font-size: 13px; margin-top: 3px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* navegação: bottom nav no mobile, sidebar no desktop */
+  .sidebar { display: contents; }
+  .nav { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; }
+  .nav-inner {
+    display: flex; justify-content: space-around; align-items: stretch;
+    background: var(--surface);
+    border-top: 1px solid var(--stroke);
+    padding: 6px 4px calc(6px + var(--safe-bottom));
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.06);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-inner::-webkit-scrollbar { display: none; }
+  .nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 4px;
+    background: none; border: none;
+    color: var(--text-2); font-size: 10px; font-weight: 700;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+  .nav-item .ico { font-size: 17px; line-height: 1; }
+  .nav-item.active { color: var(--brand-click); background: var(--brand-soft-2); }
+  .who { display: none; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--stroke);
+    border-radius: var(--radius); padding: 14px;
+    min-width: 0;
+  }
+  .kpi .k-label { color: var(--text-2); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+  .kpi .k-value { font-size: 19px; font-weight: 800; margin-top: 6px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .kpi .k-sub { color: var(--text-2); font-size: 11px; margin-top: 3px; }
+  .kpi.gold { border-color: #f3e3c2; background: linear-gradient(180deg, #fffdf7, #fff8ea); }
+  .kpi.gold .k-value { color: var(--gold); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--stroke);
+    border-radius: var(--radius); overflow: hidden; margin-bottom: 16px;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--stroke);
+    flex-wrap: wrap;
+  }
+  .panel-head h3 { margin: 0; font-size: 15px; }
+  .panel-body.pad { padding: 16px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  .search { min-width: 0; padding: 10px 12px; font-size: 14px; }
+  .panel-head .search { flex: 1 1 200px; max-width: 340px; }
+
+  th {
+    text-align: left; padding: 10px 14px;
+    color: var(--text-2); font-size: 10px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--stroke); white-space: nowrap;
+    background: #fafafa;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--bg); font-size: 13px; vertical-align: middle; }
+  tbody tr:hover { background: #fafcff; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .muted { color: var(--text-2); }
+  .empty { padding: 28px; text-align: center; color: var(--text-2); font-size: 13px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.pending { color: var(--warning); background: var(--warning-bg); }
+  .pill.paid, .pill.completed, .pill.approved { color: var(--success); background: var(--success-bg); }
+  .pill.cancelled, .pill.rejected, .pill.failed { color: var(--error); background: var(--error-bg); }
+  .pill.neutral { color: var(--text-2); background: var(--bg); }
+
+  /* drawer vira sheet no mobile */
+  .drawer-backdrop {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(10, 20, 40, 0.35);
+    display: none;
+  }
+  .drawer-backdrop.open { display: block; }
+  .drawer {
+    position: fixed; z-index: 50;
+    left: 0; right: 0; bottom: 0;
+    max-height: 88dvh;
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px calc(24px + var(--safe-bottom));
+    overflow-y: auto;
+    transform: translateY(105%);
+    transition: transform 0.24s ease;
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.18);
+  }
+  .drawer.open { transform: none; }
+  .drawer::before {
+    content: ""; display: block; width: 42px; height: 5px;
+    background: var(--stroke-2); border-radius: 999px;
+    margin: -8px auto 14px;
+  }
+  .drawer h3 { margin: 0 0 3px; }
+  .drawer .close { position: absolute; top: 18px; right: 16px; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .kv > div { background: var(--brand-soft-2); border: 1px solid var(--brand-soft); border-radius: 12px; padding: 10px 12px; }
+  .kv .l { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); font-weight: 800; }
+  .kv .v { font-size: 15px; margin-top: 3px; font-weight: 800; word-break: break-all; }
+  .drawer h4 { margin: 20px 0 8px; font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.08em; }
+  .drawer table { font-size: 12px; }
+  .drawer td, .drawer th { padding: 8px; }
+
+  .toast {
+    position: fixed; z-index: 80; left: 50%; bottom: calc(24px + var(--safe-bottom));
+    transform: translateX(-50%) translateY(20px);
+    opacity: 0; pointer-events: none;
+    background: #1f2937; color: #fff;
+    padding: 11px 18px; border-radius: 12px; font-size: 13px;
+    transition: 0.2s; max-width: calc(100vw - 32px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .toast.err { background: var(--error); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Desktop */
+  @media (min-width: 900px) {
+    .shell { display: grid; grid-template-columns: 240px 1fr; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 6px;
+      position: sticky; top: 0; height: 100dvh;
+      border-right: 1px solid var(--stroke);
+      background: var(--surface);
+      padding: 20px 14px;
+    }
+    .sidebar .brand { padding: 4px 6px 16px; }
+    .nav { position: static; }
+    .nav-inner { flex-direction: column; box-shadow: none; border: none; padding: 0; overflow: visible; }
+    .nav-item {
+      flex: none;
+      flex-direction: row; justify-content: flex-start; gap: 10px;
+      width: 100%; min-width: 0;
+      padding: 11px 12px; font-size: 14px; border-radius: 12px;
+    }
+    .nav-item .ico { font-size: 16px; }
+    .nav-item.active { background: var(--brand-soft-2); }
+    .spacer { flex: 1; }
+    .who { display: block; padding: 12px 10px 8px; border-top: 1px solid var(--stroke); font-size: 12px; color: var(--text-2); }
+    .who b { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; }
+    .main { padding: 26px 30px 60px; }
+    .kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .kpi { padding: 16px 18px; }
+    .kpi .k-value { font-size: 24px; }
+    .drawer {
+      top: 0; left: auto; width: min(560px, 94vw);
+      max-height: none; border-radius: 0;
+      padding: 22px; transform: translateX(105%);
+    }
+    .drawer.open { transform: none; }
+    .drawer::before { display: none; }
+    .topbar h2 { font-size: 24px; }
+  }
+  @media (max-width: 899px) {
+    .panel-head { padding: 12px 14px; }
+    .topbar { align-items: center; }
+    .topbar h2 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <div class="brand">
+      <div class="brand-mark"><img src="/assets/brand/logo.png" alt="" onerror="this.remove()" /></div>
+      <div class="brand-name">Banca Diamante<small>Administração</small></div>
+    </div>
+    <h1>Acesso restrito</h1>
+    <p class="sub">Painel master. Entre com suas credenciais de administrador.</p>
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" placeholder="seu@email.com" autocomplete="username" required />
+    </div>
+    <div class="field">
+      <label for="password">Senha</label>
+      <div class="pass-wrap">
+        <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        <button class="pass-toggle" type="button" id="togglePassword" aria-label="Mostrar senha">
+          <svg id="eyeOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg id="eyeClosed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Entrar no painel</button>
+    <div class="login-error" id="loginError"></div>
+  </form>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><img src="/assets/brand/logo.png" alt="" onerror="this.remove()" /></div>
+        <div class="brand-name">Banca Diamante<small>Admin</small></div>
+      </div>
+      <nav class="nav">
+        <div class="nav-inner">
+          <button class="nav-item active" data-section="overview"><span class="ico">◎</span> Visão geral</button>
+          <button class="nav-item" data-section="users"><span class="ico">◉</span> Usuários</button>
+          <button class="nav-item" data-section="deposits"><span class="ico">▲</span> Depósitos</button>
+          <button class="nav-item" data-section="withdrawals"><span class="ico">▼</span> Saques</button>
+          <button class="nav-item" data-section="tickets"><span class="ico">✦</span> Apostas</button>
+          <button class="nav-item" data-section="transactions"><span class="ico">≡</span> Transações</button>
+        </div>
+      </nav>
+      <div class="spacer"></div>
+      <div class="who"><b id="whoEmail">—</b>master · sessão 7 dias</div>
+      <button class="btn btn-sm" id="logoutBtn">Sair</button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h2 id="pageTitle">Visão geral</h2>
+          <div class="muted" id="pageSub">Resumo do caixa e da operação</div>
+        </div>
+        <button class="btn btn-sm btn-soft" id="refreshBtn">Atualizar</button>
+      </div>
+
+      <!-- OVERVIEW -->
+      <section class="section active" id="sec-overview">
+        <div class="kpis" id="kpis"></div>
+        <div class="panel">
+          <div class="panel-head"><h3>Depósitos pendentes</h3><span class="muted" id="ovDepCount"></span></div>
+          <div class="table-wrap" id="ovDeposits"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Saques pendentes</h3><span class="muted" id="ovWdCount"></span></div>
+          <div class="table-wrap" id="ovWithdrawals"></div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section class="section" id="sec-users">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Usuários</h3>
+            <input class="search" id="userSearch" placeholder="Buscar nome, CPF, e-mail" />
+          </div>
+          <div class="table-wrap" id="usersTable"></div>
+        </div>
+      </section>
+
+      <!-- DEPOSITS -->
+      <section class="section" id="sec-deposits">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Depósitos</h3>
+            <select class="search" id="depFilter" style="flex:0 0 auto;max-width:180px">
+              <option value="">Todos</option>
+              <option value="pending" selected>Pendentes</option>
+              <option value="paid">Pagos</option>
+              <option value="cancelled">Cancelados</option>
+            </select>
+          </div>
+          <div class="table-wrap" id="depositsTable"></div>
+        </div>
+      </section>
+
+      <!-- WITHDRAWALS -->
+      <section class="section" id="sec-withdrawals">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Saques</h3>
+            <select class="search" id="wdFilter" style="flex:0 0 auto;max-width:180px">
+              <option value="">Todos</option>
+              <option value="pending" selected>Pendentes</option>
+              <option value="paid">Pagos</option>
+              <option value="rejected">Recusados</option>
+            </select>
+          </div>
+          <div class="table-wrap" id="withdrawalsTable"></div>
+        </div>
+      </section>
+
+      <!-- TICKETS -->
+      <section class="section" id="sec-tickets">
+        <div class="panel">
+          <div class="panel-head"><h3>Apostas</h3></div>
+          <div class="table-wrap" id="ticketsTable"></div>
+        </div>
+      </section>
+
+      <!-- TRANSACTIONS -->
+      <section class="section" id="sec-transactions">
+        <div class="panel">
+          <div class="panel-head"><h3>Transações</h3></div>
+          <div class="table-wrap" id="transactionsTable"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer">
+    <button class="btn btn-sm close" id="drawerClose">Fechar</button>
+    <h3 id="drawerName">Usuário</h3>
+    <div class="muted" id="drawerMeta"></div>
+    <div id="drawerBody"></div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const API = "/api/gateway";
+  const state = { admin: null, section: "overview" };
+
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (cents) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const dt = (v) => (v ? new Date(v).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
+  const pill = (status) => {
+    const s = String(status || "").toLowerCase();
+    const cls = ["pending", "paid", "completed", "approved", "cancelled", "rejected", "failed"].includes(s) ? s : "neutral";
+    const label = { pending: "pendente", paid: "pago", completed: "concluído", approved: "aprovado", cancelled: "cancelado", rejected: "recusado", failed: "falhou" }[s] || s || "—";
+    return '<span class="pill ' + cls + '">' + esc(label) + "</span>";
+  };
+
+  let toastTimer;
+  function toast(msg, isErr) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.className = "toast"), 3200);
+  }
+
+  async function api(path, opts) {
+    const res = await fetch(API + path, Object.assign({ credentials: "same-origin", headers: { "Content-Type": "application/json" } }, opts || {}));
+    let body = null;
+    try { body = await res.json(); } catch (e) { body = null; }
+    if (res.status === 401 && path !== "/admin/login") {
+      showLogin();
+      throw new Error("Sessão expirada");
+    }
+    if (!res.ok) throw new Error((body && (body.message || body.error)) || ("HTTP " + res.status));
+    return body || {};
+  }
+  const post = (path, data) => api(path, { method: "POST", body: JSON.stringify(data || {}) });
+
+  /* ---------- auth ---------- */
+  function showLogin() {
+    state.admin = null;
+    $("#app").style.display = "none";
+    $("#login").style.display = "grid";
+  }
+  function showApp() {
+    $("#login").style.display = "none";
+    $("#app").style.display = "block";
+    $("#whoEmail").textContent = state.admin ? state.admin.email : "admin";
+  }
+
+  $("#togglePassword").addEventListener("click", () => {
+    const input = $("#password");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    $("#eyeOpen").style.display = show ? "none" : "";
+    $("#eyeClosed").style.display = show ? "" : "none";
+    $("#togglePassword").setAttribute("aria-label", show ? "Ocultar senha" : "Mostrar senha");
+    input.focus();
+  });
+
+  $("#loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#loginBtn");
+    btn.disabled = true;
+    $("#loginError").textContent = "";
+    try {
+      const r = await post("/admin/login", { email: $("#email").value.trim(), password: $("#password").value });
+      state.admin = { email: r.email, role: r.role };
+      showApp();
+      loadOverview();
+    } catch (err) {
+      $("#loginError").textContent = err.message || "Falha no login";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("#logoutBtn").addEventListener("click", async () => {
+    try { await post("/admin/logout", {}); } catch (e) {}
+    showLogin();
+  });
+
+  /* ---------- navigation ---------- */
+  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"] };
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const sec = btn.dataset.section;
+      state.section = sec;
+      document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+      $("#sec-" + sec).classList.add("active");
+      $("#pageTitle").textContent = titles[sec][0];
+      $("#pageSub").textContent = titles[sec][1];
+      window.scrollTo({ top: 0 });
+      loadSection(sec);
+    });
+  });
+
+  $("#refreshBtn").addEventListener("click", () => loadSection(state.section));
+
+  function loadSection(sec) {
+    if (sec === "overview") loadOverview();
+    if (sec === "users") loadUsers();
+    if (sec === "deposits") loadDeposits();
+    if (sec === "withdrawals") loadWithdrawals();
+    if (sec === "tickets") loadTickets();
+    if (sec === "transactions") loadTransactions();
+  }
+
+  /* ---------- overview ---------- */
+  async function loadOverview() {
+    try {
+      const s = await api("/admin/stats");
+      $("#kpis").innerHTML = [
+        ["Usuários", s.users, "contas cadastradas", ""],
+        ["Saldo em carteiras", money(s.balanceCents), "total dos jogadores", "gold"],
+        ["Depósitos pendentes", money(s.pendingDepositsCents), s.pendingDeposits + " aguardando", ""],
+        ["Saques pendentes", money(s.pendingWithdrawalsCents), s.pendingWithdrawals + " aguardando", ""],
+        ["Depósitos pagos", money(s.paidDepositsCents), "hoje " + money(s.todayDepositsCents), "gold"],
+        ["Apostas", s.tickets, "volume " + money(s.ticketsCents), ""]
+      ].map(([l, v, sub, cls]) => '<div class="kpi ' + (cls || "") + '"><div class="k-label">' + esc(l) + '</div><div class="k-value">' + esc(v) + '</div><div class="k-sub">' + esc(sub) + "</div></div>").join("");
+
+      const d = await api("/admin/deposits?status=pending");
+      const w = await api("/admin/withdrawals?status=pending");
+      $("#ovDepCount").textContent = (d.items || []).length + " pendentes";
+      $("#ovWdCount").textContent = (w.items || []).length + " pendentes";
+      $("#ovDeposits").innerHTML = depositsTable(d.items, true);
+      $("#ovWithdrawals").innerHTML = withdrawalsTable(w.items, true);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  /* ---------- users ---------- */
+  let userSearchTimer;
+  $("#userSearch").addEventListener("input", () => {
+    clearTimeout(userSearchTimer);
+    userSearchTimer = setTimeout(loadUsers, 350);
+  });
+
+  async function loadUsers() {
+    try {
+      const q = encodeURIComponent($("#userSearch").value.trim());
+      const r = await api("/admin/users?limit=100&search=" + q);
+      const items = r.items || [];
+      $("#usersTable").innerHTML = items.length
+        ? '<table><thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th class="num">Saldo</th><th class="num">Apostas</th><th></th></tr></thead><tbody>' +
+          items.map((u) => "<tr><td class=\"mono\">" + u.id + "</td><td>" + esc([u.name, u.surname].filter(Boolean).join(" ") || "—") + "</td><td class=\"mono\">" + esc(u.cpf) + "</td><td class=\"num\">" + money(u.balanceCents) + "</td><td class=\"num\">" + (u.tickets || 0) + "</td><td><button class=\"btn btn-sm btn-soft\" data-user=\"" + u.id + "\">Detalhes</button></td></tr>").join("") +
+          "</tbody></table><div class=\"empty\">" + r.total + " usuário(s)</div>"
+        : '<div class="empty">Nenhum usuário encontrado</div>';
+      $("#usersTable").querySelectorAll("[data-user]").forEach((b) => b.addEventListener("click", () => openUser(b.dataset.user)));
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function openUser(id) {
+    try {
+      const r = await api("/admin/user?id=" + encodeURIComponent(id));
+      const u = r.user || {};
+      const w = r.wallet || {};
+      $("#drawerName").textContent = [u.name, u.surname].filter(Boolean).join(" ") || "Usuário " + id;
+      $("#drawerMeta").textContent = "ID " + (u.id || id) + " · " + (u.email || "sem e-mail") + " · CPF " + (u.cpf || "—");
+      const list = (rows, render) => rows && rows.length ? "<table><tbody>" + rows.map(render).join("") + "</tbody></table>" : '<div class="empty">Nada por aqui</div>';
+      $("#drawerBody").innerHTML =
+        '<div class="kv"><div><div class="l">Saldo</div><div class="v">' + money(w.balance_cents) + '</div></div><div><div class="l">Primeiro depósito</div><div class="v">' + (w.first_deposit ? "Sim" : "Não") + '</div></div></div>' +
+        '<h4>Ajuste de saldo</h4>' +
+        '<div class="row"><input class="search" id="adjAmount" inputmode="decimal" placeholder="Valor R$ (ex: 50 ou -20)" style="flex:1 1 120px" /><input class="search" id="adjReason" placeholder="Motivo" style="flex:1 1 120px" /><button class="btn btn-primary btn-sm" id="adjBtn">Aplicar</button></div>' +
+        '<h4>Transações recentes</h4>' + list(r.transactions, (t) => '<tr><td class="muted">' + dt(t.created_at) + '</td><td>' + esc(t.name) + '</td><td class="num">' + money(t.amount_cents) + '</td></tr>') +
+        '<h4>Depósitos</h4>' + list(r.deposits, (d) => '<tr><td class="muted">' + dt(d.created_at) + '</td><td>' + money(d.amount_cents) + '</td><td>' + pill(d.status) + '</td></tr>') +
+        '<h4>Saques</h4>' + list(r.withdrawals, (w2) => '<tr><td class="muted">' + dt(w2.created_at) + '</td><td>' + money(w2.amount_cents) + '</td><td class="mono">' + esc(w2.pix_key) + '</td><td>' + pill(w2.status) + '</td></tr>') +
+        '<h4>Apostas</h4>' + list(r.tickets, (t) => '<tr><td class="mono">' + esc(t.ticket_number) + '</td><td>' + money(t.amount_cents) + '</td><td>' + dt(t.created_at) + '</td></tr>');
+      $("#adjBtn").addEventListener("click", async () => {
+        const raw = $("#adjAmount").value.trim().replace(",", ".");
+        const cents = Math.round(parseFloat(raw) * 100);
+        if (!cents || isNaN(cents)) return toast("Valor inválido", true);
+        try {
+          await post("/admin/wallet/adjust", { userId: Number(id), amountCents: cents, reason: $("#adjReason").value.trim() });
+          toast("Saldo ajustado");
+          openUser(id);
+          loadUsers();
+        } catch (e) { toast(e.message, true); }
+      });
+      $("#drawerBackdrop").classList.add("open");
+      $("#drawer").classList.add("open");
+      document.body.style.overflow = "hidden";
+    } catch (e) { toast(e.message, true); }
+  }
+
+  $("#drawerClose").addEventListener("click", closeDrawer);
+  $("#drawerBackdrop").addEventListener("click", closeDrawer);
+  function closeDrawer() {
+    $("#drawerBackdrop").classList.remove("open");
+    $("#drawer").classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  /* ---------- deposits ---------- */
+  function depositsTable(items, compact) {
+    items = items || [];
+    if (!items.length) return '<div class="empty">Nenhum depósito</div>';
+    return '<table><thead><tr><th>Data</th><th>Usuário</th><th class="num">Valor</th><th>Status</th>' + (compact ? "" : "<th></th>") + "</tr></thead><tbody>" +
+      items.map((d) => "<tr><td class=\"muted\">" + dt(d.createdAt) + "</td><td>" + esc(d.userName || d.userId) + "</td><td class=\"num\">" + money(d.amountCents) + "</td><td>" + pill(d.status) + "</td>" +
+        (compact ? "" : "<td><div class=\"row\">" + (d.status === "pending" ? "<button class=\"btn btn-sm btn-success\" data-dep-confirm=\"" + d.id + "\">Confirmar</button><button class=\"btn btn-sm btn-danger\" data-dep-cancel=\"" + d.id + "\">Cancelar</button>" : "") + "</div></td>") + "</tr>").join("") +
+      "</tbody></table>";
+  }
+  $("#depFilter").addEventListener("change", loadDeposits);
+  async function loadDeposits() {
+    try {
+      const st = $("#depFilter").value;
+      const r = await api("/admin/deposits" + (st ? "?status=" + st : ""));
+      $("#depositsTable").innerHTML = depositsTable(r.items, false);
+      $("#depositsTable").querySelectorAll("[data-dep-confirm]").forEach((b) => b.addEventListener("click", () => depositAction("confirm", b.dataset.depConfirm)));
+      $("#depositsTable").querySelectorAll("[data-dep-cancel]").forEach((b) => b.addEventListener("click", () => depositAction("cancel", b.dataset.depCancel)));
+    } catch (e) { toast(e.message, true); }
+  }
+  async function depositAction(kind, id) {
+    if (kind === "confirm" && !confirm("Confirmar este depósito e creditar o saldo?")) return;
+    try {
+      await post("/admin/deposits/" + kind, { id });
+      toast(kind === "confirm" ? "Depósito confirmado" : "Depósito cancelado");
+      loadDeposits();
+      loadOverview();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  /* ---------- withdrawals ---------- */
+  function withdrawalsTable(items, compact) {
+    items = items || [];
+    if (!items.length) return '<div class="empty">Nenhum saque</div>';
+    return '<table><thead><tr><th>Data</th><th>Usuário</th><th class="num">Valor</th><th>Chave PIX</th><th>Status</th>' + (compact ? "" : "<th></th>") + "</tr></thead><tbody>" +
+      items.map((w) => "<tr><td class=\"muted\">" + dt(w.createdAt) + "</td><td>" + esc(w.userName || w.userId) + "</td><td class=\"num\">" + money(w.amountCents) + "</td><td class=\"mono\">" + esc(w.pixKey || "—") + "</td><td>" + pill(w.status) + "</td>" +
+        (compact ? "" : "<td><div class=\"row\">" + (w.status === "pending" ? "<button class=\"btn btn-sm btn-success\" data-wd-approve=\"" + w.id + "\">Pagar</button><button class=\"btn btn-sm btn-danger\" data-wd-reject=\"" + w.id + "\">Recusar</button>" : "") + "</div></td>") + "</tr>").join("") +
+      "</tbody></table>";
+  }
+  $("#wdFilter").addEventListener("change", loadWithdrawals);
+  async function loadWithdrawals() {
+    try {
+      const st = $("#wdFilter").value;
+      const r = await api("/admin/withdrawals" + (st ? "?status=" + st : ""));
+      $("#withdrawalsTable").innerHTML = withdrawalsTable(r.items, false);
+      $("#withdrawalsTable").querySelectorAll("[data-wd-approve]").forEach((b) => b.addEventListener("click", () => wdAction("approve", b.dataset.wdApprove)));
+      $("#withdrawalsTable").querySelectorAll("[data-wd-reject]").forEach((b) => b.addEventListener("click", () => wdAction("reject", b.dataset.wdReject)));
+    } catch (e) { toast(e.message, true); }
+  }
+  async function wdAction(decision, id) {
+    const msg = decision === "approve" ? "Marcar este saque como PAGO? O PIX deve ter sido enviado." : "Recusar e devolver o valor ao saldo do jogador?";
+    if (!confirm(msg)) return;
+    try {
+      await post("/admin/withdrawals/decision", { id: Number(id), decision });
+      toast(decision === "approve" ? "Saque marcado como pago" : "Saque recusado e estornado");
+      loadWithdrawals();
+      loadOverview();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  /* ---------- tickets / transactions ---------- */
+  async function loadTickets() {
+    try {
+      const r = await api("/admin/tickets");
+      const items = r.items || [];
+      $("#ticketsTable").innerHTML = items.length
+        ? '<table><thead><tr><th>Bilhete</th><th>Usuário</th><th>Modalidade</th><th class="num">Valor</th><th class="num">Prêmio</th><th>Status</th><th>Data</th></tr></thead><tbody>' +
+          items.map((t) => "<tr><td class=\"mono\">" + esc(t.ticketNumber) + "</td><td>" + esc(t.userName || t.userId) + "</td><td>" + esc(t.modality || "—") + "</td><td class=\"num\">" + money(t.amountCents) + "</td><td class=\"num\">" + money(t.prizeCents) + "</td><td>" + pill(t.status) + "</td><td class=\"muted\">" + dt(t.createdAt) + "</td></tr>").join("") +
+          "</tbody></table>"
+        : '<div class="empty">Nenhuma aposta</div>';
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function loadTransactions() {
+    try {
+      const r = await api("/admin/transactions");
+      const items = r.items || [];
+      $("#transactionsTable").innerHTML = items.length
+        ? '<table><thead><tr><th>Data</th><th>Usuário</th><th>Tipo</th><th>Descrição</th><th class="num">Valor</th><th class="num">Saldo após</th><th>Status</th></tr></thead><tbody>' +
+          items.map((t) => "<tr><td class=\"muted\">" + dt(t.createdAt) + "</td><td>" + esc(t.userName || t.userId) + "</td><td>" + esc(t.type) + "</td><td>" + esc(t.name || t.description || "—") + "</td><td class=\"num\">" + money(t.amountCents) + "</td><td class=\"num\">" + money(t.balanceAfterCents) + "</td><td>" + pill(t.status) + "</td></tr>").join("") +
+          "</tbody></table>"
+        : '<div class="empty">Nenhuma transação</div>';
+    } catch (e) { toast(e.message, true); }
+  }
+
+  /* ---------- boot ---------- */
+  (async function boot() {
+    try {
+      const s = await api("/admin/session");
+      state.admin = { email: s.email, role: s.role };
+      showApp();
+      loadOverview();
+    } catch (e) { showLogin(); }
+  })();
+})();
+</script>
+</body>
+</html>

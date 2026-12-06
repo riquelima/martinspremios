@@ -106,6 +106,20 @@ servidor. O fluxo completo foi testado: valor → bônus → *Escaneie o QR code
 PIX* → QR + código copia-e-cola + timer de expiração. Ver
 `docs/screenshots/clone_deposito_qr.png`.
 
+### Painel administrativo
+
+Disponível em `/admin`. Login master validado no Supabase (tabela
+`mp_admins`, sessão em `mp_admin_sessions`, auditoria em `mp_admin_audit`).
+O painel cobre visão geral do caixa, usuários (com ajuste de saldo), depósitos
+(confirmar/cancelar), saques (pagar/recusar com estorno), apostas e transações.
+A confirmação pública de depósito foi fechada: sem sessão de admin retorna 403.
+
+### Logo da marca
+
+Para trocar a logo em todas as páginas, salve o arquivo em
+`public/assets/brand/logo.png`. A substituição é automática (logo, ícone,
+favicon e apple-touch-icon) e só acontece quando o arquivo existe.
+
 ---
 
 ## Diferenças conhecidas (todas iguais às do site original)
