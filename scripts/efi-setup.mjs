@@ -9,7 +9,18 @@
 // On hosts that cannot validate Efí's client certificate (Vercel), set
 // EFI_WEBHOOK_SKIP_MTLS=1 and rely on the HMAC + Efí IP allowlist.
 
+import fs from "node:fs";
+import path from "node:path";
 import { createEfiClient, efiConfigFromEnv, isEfiConfigured } from "../lib/efi.mjs";
+
+// Load .env when present (same simple parser as scripts/efi-check.mjs).
+const envPath = path.resolve(import.meta.dirname, "..", ".env");
+if (fs.existsSync(envPath)) {
+  for (const line of fs.readFileSync(envPath, "utf8").split("\n")) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+  }
+}
 
 const config = efiConfigFromEnv();
 
