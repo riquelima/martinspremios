@@ -50,7 +50,7 @@ const maybePatchJs = (buf, filePath) => {
   if (!filePath.endsWith(".js")) return buf;
   let text = buf.toString("utf8");
   text = patchAppJs(text);
-  if (DISABLE_DEVTOOL && text.includes(DEVTOOL_GUARD)) {
+  if (text.includes(DEVTOOL_GUARD)) {
     text = text.replaceAll(DEVTOOL_GUARD, DEVTOOL_PATCH);
   }
   return Buffer.from(text, "utf8");
