@@ -3,7 +3,6 @@
   "use strict";
   var GROUP_URL = "https://chat.whatsapp.com/D53DI7mhuV86z6zuo4Ninq";
   var QR_SRC = "/assets/invite/whatsapp-group.png";
-  var DRAWER_SEL = '[data-vaul-drawer][data-state="open"], [role="dialog"][data-state="open"]';
 
   function injectStyles() {
     if (document.getElementById("bd-wa-styles")) return;
@@ -46,25 +45,22 @@
     else content.appendChild(card);
   }
 
-  function stop(e) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
+  function isInviteDrawer(node) {
+    return !!node && !!node.closest && !!node.closest('[class*="InviteQrDrawer"]');
   }
 
-  function applyDrawer(drawer) {
-    if (!drawer || drawer.dataset.bdWaDone === "1") return;
+  function syncDrawer(drawer) {
+    if (!drawer) return;
     var linkText = drawer.querySelector('[class*="linkText"]');
-    var canvas = drawer.querySelector("canvas");
-    var copyBtn = drawer.querySelector('[aria-label="Copiar link de convite"]');
-    if (!linkText && !canvas) return;
-
-    drawer.dataset.bdWaDone = "1";
+    if (linkText && linkText.textContent !== GROUP_URL) linkText.textContent = GROUP_URL;
 
     var title = drawer.querySelector('[class*="title"]');
-    if (title) title.textContent = "Escaneie o QR do grupo";
+    if (title && title.textContent !== "Escaneie o QR do grupo") title.textContent = "Escaneie o QR do grupo";
     var subtitle = drawer.querySelector('[class*="subtitle"]');
-    if (subtitle) subtitle.textContent = "Entre no grupo oficial da Banca Diamante no WhatsApp";
+    var SUB = "Entre no grupo oficial da Banca Diamante no WhatsApp";
+    if (subtitle && subtitle.textContent !== SUB) subtitle.textContent = SUB;
 
+    var canvas = drawer.querySelector("canvas");
     if (canvas) {
       var img = document.createElement("img");
       img.src = QR_SRC;
@@ -75,46 +71,56 @@
       img.style.background = "#fff";
       canvas.replaceWith(img);
     }
+  }
 
-    if (linkText) linkText.textContent = GROUP_URL;
+  /* Intercepta no nível do documento, então continua valendo após re-render do React. */
+  function installGlobalHandlers() {
+    if (window.__bdWaHandlers) return;
+    window.__bdWaHandlers = true;
 
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function (e) {
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+
+      var copyBtn = t.closest('[aria-label="Copiar link de convite"]');
+      if (copyBtn && isInviteDrawer(copyBtn)) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        var done = function () {
-          var span = copyBtn.querySelector('[class*="linkText"]');
-          if (span) span.textContent = GROUP_URL;
-        };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(GROUP_URL).then(done, done);
-        } else {
-          done();
+          navigator.clipboard.writeText(GROUP_URL).catch(function () {});
         }
-      }, true);
-    }
+        return;
+      }
 
-    drawer.querySelectorAll('[class*="actionCard"]').forEach(function (btn) {
-      var label = (btn.textContent || "").trim().toLowerCase();
-      if (label.indexOf("whatsapp") === -1 && label.indexOf("compartilhar") === -1) return;
-      btn.addEventListener("click", function (e) {
-        stop(e);
-        if (label.indexOf("compartilhar") !== -1 && navigator.share) {
+      var action = t.closest('[class*="actionCard"]');
+      if (!action || !isInviteDrawer(action)) return;
+      var label = (action.textContent || "").trim().toLowerCase();
+      if (label.indexOf("whatsapp") !== -1) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.open(GROUP_URL, "_blank", "noopener");
+      } else if (label.indexOf("compartilhar") !== -1) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (navigator.share) {
           navigator.share({ title: "Banca Diamante", text: "Entre no grupo oficial:", url: GROUP_URL }).catch(function () {});
         } else {
           window.open(GROUP_URL, "_blank", "noopener");
         }
-      }, true);
-    });
+      }
+    }, true);
   }
 
   function scan() {
     injectStyles();
     injectOnFriendsPage();
-    document.querySelectorAll(DRAWER_SEL).forEach(applyDrawer);
+    document.querySelectorAll('[data-vaul-drawer][data-state="open"]').forEach(function (d) {
+      if (d.querySelector('[class*="InviteQrDrawer"]')) syncDrawer(d);
+    });
   }
 
   function start() {
+    installGlobalHandlers();
     scan();
     new MutationObserver(function () { scan(); }).observe(document.body, { childList: true, subtree: true });
   }

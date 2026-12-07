@@ -177,7 +177,7 @@ export default async function handler(req, res) {
       isAppRoute(reqPath) && !reqPath.startsWith("/admin") && !reqPath.startsWith("/chat")
         ? html.replace(
             /<\/body>/i,
-            '<script defer src="/assets/chat-nav.js"></script><script defer src="/assets/invite-whatsapp.js"></script><script defer src="/assets/app-mobile.js"></script><script defer src="/assets/live-balance.js"></script></body>'
+            '<script defer src="/assets/chat-nav.js?v=3"></script><script defer src="/assets/invite-whatsapp.js?v=3"></script><script defer src="/assets/app-mobile.js?v=3"></script><script defer src="/assets/live-balance.js?v=3"></script></body>'
           )
         : html;
     return send(res, 200, withChatNav, "text/html; charset=utf-8", {
