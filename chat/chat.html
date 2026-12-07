@@ -244,7 +244,9 @@
     background: #dbeafe;
     border-radius: 9999px;
     z-index: 0;
+    transition: opacity 0.12s;
   }
+  .bd-nav-item.bd-animating::before { opacity: 0; }
   .bd-nav-item:active { background: rgba(43, 127, 255, 0.06); }
 
   /* Entrada suave da tela (mesma sensação da troca de páginas do app) */
@@ -555,6 +557,70 @@
     t.style.height = Math.min(t.scrollHeight, 110) + "px";
   });
   $("#backBtn").addEventListener("click", () => { location.href = "/"; });
+
+  /* transição da barra ao trocar de menu (mesma mola da entrada no chat) */
+  function animateNavTo(item, done) {
+    const nav = document.querySelector(".bd-bottom-nav");
+    const selected = nav && nav.querySelector(".bd-nav-item.selected");
+    if (!nav || !selected || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      done();
+      return;
+    }
+    const nr = nav.getBoundingClientRect();
+    const from = selected.getBoundingClientRect();
+    const to = item.getBoundingClientRect();
+    if (!from.width || !to.width) {
+      done();
+      return;
+    }
+    const pill = document.createElement("span");
+    pill.style.cssText =
+      "position:absolute;pointer-events:none;border-radius:9999px;background:#dbeafe;z-index:0;" +
+      "left:" + (from.left - nr.left) + "px;top:" + (from.top - nr.top) + "px;" +
+      "width:" + from.width + "px;height:" + from.height + "px";
+    nav.appendChild(pill);
+    selected.classList.add("bd-animating");
+
+    const dx = to.left - from.left;
+    const dy = to.top - from.top;
+    const anim = pill.animate(
+      [
+        { transform: "translate(0,0) scaleX(1)" },
+        { transform: "translate(" + dx + "px," + dy + "px) scaleX(" + to.width / from.width + ")" },
+      ],
+      { duration: 360, easing: "cubic-bezier(0.34, 1.35, 0.64, 1)", fill: "forwards" }
+    );
+
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;background:#f2f2f2;z-index:990;pointer-events:none;opacity:0";
+    document.body.appendChild(overlay);
+    overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-in", fill: "forwards" });
+
+    let navigated = false;
+    const go = () => {
+      if (navigated) return;
+      navigated = true;
+      done();
+    };
+    anim.onfinish = go;
+    setTimeout(go, 320);
+  }
+
+  document.querySelectorAll(".bd-nav-item").forEach((item) => {
+    item.addEventListener("click", (e) => {
+      if (item.classList.contains("selected")) {
+        e.preventDefault();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const href = item.getAttribute("href");
+      if (!href) return;
+      e.preventDefault();
+      animateNavTo(item, () => {
+        location.href = href;
+      });
+    });
+  });
 
   function setPolling(ms) {
     if (pollTimer) clearInterval(pollTimer);
