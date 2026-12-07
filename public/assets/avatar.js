@@ -85,40 +85,72 @@
     if (input) return;
     input = document.createElement("input");
     input.type = "file";
-    input.accept = "image/png,image/jpeg,image/webp,image/gif";
+    input.accept = "image/*";
     input.hidden = true;
     document.body.appendChild(input);
     input.addEventListener("change", upload);
   }
 
+  function readAndResize(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error("Não foi possível ler a imagem")); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error("Formato não suportado. Use JPG, PNG ou WEBP.")); };
+        img.onload = function () {
+          try {
+            var max = 512;
+            var scale = Math.min(1, max / Math.max(img.width, img.height));
+            var w = Math.max(1, Math.round(img.width * scale));
+            var h = Math.max(1, Math.round(img.height * scale));
+            var c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            var ctx = c.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve({
+              dataUrl: c.toDataURL("image/jpeg", 0.88),
+              name: String(file.name || "avatar").replace(/\.[^.]+$/, "") + ".jpg",
+            });
+          } catch (e) {
+            reject(e);
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   function upload() {
     var f = input.files && input.files[0];
     if (!f) return;
-    if (f.size > 4 * 1024 * 1024) {
-      toast("Imagem maior que 4 MB");
+    if (f.size > 25 * 1024 * 1024) {
+      toast("Imagem muito grande (máx. 25 MB)");
       input.value = "";
       return;
     }
-    var reader = new FileReader();
-    reader.onload = function () {
-      fetch(API, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataUrl: reader.result, filename: f.name }),
-      })
-        .then(function (res) {
+    readAndResize(f)
+      .then(function (media) {
+        return fetch(API, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataUrl: media.dataUrl, filename: media.name }),
+        }).then(function (res) {
           return res.json().then(function (b) { return { ok: res.ok, b: b }; });
-        })
-        .then(function (r) {
-          if (!r.ok || !r.b.ok) throw new Error((r.b && r.b.message) || "Falha ao enviar a foto");
-          applyAvatar(r.b.avatarUrl);
-          toast("Foto atualizada");
-        })
-        .catch(function (e) { toast(e.message || "Erro ao enviar a foto"); })
-        .then(function () { input.value = ""; });
-    };
-    reader.readAsDataURL(f);
+        });
+      })
+      .then(function (r) {
+        if (!r.ok || !r.b.ok) throw new Error((r.b && r.b.message) || "Falha ao enviar a foto");
+        applyAvatar(r.b.avatarUrl);
+        toast("Foto atualizada");
+      })
+      .catch(function (e) { toast(e.message || "Erro ao enviar a foto"); })
+      .then(function () { input.value = ""; });
   }
 
   function subscribe(rt) {
