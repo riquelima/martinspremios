@@ -250,18 +250,13 @@
   .bd-nav-item:active { background: rgba(43, 127, 255, 0.06); }
 
   /* Entrada suave da tela (mesma sensação da troca de páginas do app) */
-  @keyframes bdEnter {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: none; }
-  }
   @keyframes bdFadeIn {
-    from { opacity: 0; }
+    from { opacity: 0.9; }
     to { opacity: 1; }
   }
-  .chat-header { animation: bdEnter 0.3s ease both; }
-  .messages { animation: bdFadeIn 0.3s ease 0.02s both; }
-  .composer { animation: bdFadeIn 0.3s ease 0.04s both; }
-  .bd-bottom-nav { animation: bdFadeIn 0.3s ease 0.02s both; }
+  .chat-header, .messages, .composer, .bd-bottom-nav {
+    animation: bdFadeIn 0.28s ease-out both;
+  }
   @media (prefers-reduced-motion: reduce) {
     .chat-header, .messages, .composer, .bd-bottom-nav { animation: none; }
   }
