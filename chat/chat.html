@@ -194,19 +194,19 @@
   </button>
   <div class="support-avatar"><img src="/assets/brand/logo.png" alt="Banca Diamante" /></div>
   <div class="chat-title">
-    <b>Suporte Banca Diamante</b>
-    <span><i class="dot-online"></i> Atendimento online</span>
+    <b>Comunidade Banca Diamante</b>
+    <span><i class="dot-online"></i> Chat da comunidade · online</span>
   </div>
 </header>
 
 <div class="messages" id="messages">
   <div class="welcome" id="welcome">
-    <b>Bem-vindo ao chat de suporte.</b><br />
+    <b>Bem-vindo ao chat da comunidade.</b><br />
     Envie sua dúvida, aposta ou problema. Você também pode mandar imagens e emojis.
   </div>
 </div>
 
-<div class="ban-banner" id="banBanner">Você foi banido do chat. Fale com o suporte por outro canal.</div>
+<div class="ban-banner" id="banBanner">Você foi banido do chat da comunidade.</div>
 
 <div class="composer">
   <div class="preview" id="preview">
@@ -229,18 +229,19 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
     </button>
   </div>
-  <div class="powered">Banca Diamante · suporte</div>
+  <div class="powered">Banca Diamante · comunidade</div>
 </div>
 
 <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
 
+<script src="/assets/supabase-browser.js"></script>
 <script>
 (function () {
   "use strict";
   const API = "/api/gateway";
   const $ = (s) => document.querySelector(s);
   const emojis = "😀 😁 😂 🤣 😊 😍 🥰 😘 😎 🤔 😅 😢 😭 😡 🙏 👍 👎 👏 🙌 💪 ❤️ 🔥 ✨ 🎰 🍀 💎 🏆 💰 😱 🤯 🥳 🤑 👀 🤝 ✅ ❌ ⚠️ 📌".split(" ");
-  let lastId = 0, banned = false, pendingMedia = null, pollTimer = null, booted = false;
+  let lastId = 0, banned = false, pendingMedia = null, pollTimer = null, booted = false, channel = null;
 
   const authRedirect = () => { location.href = "/login?redirect=/chat"; };
 
@@ -384,14 +385,42 @@
   });
   $("#backBtn").addEventListener("click", () => { location.href = "/"; });
 
+  function setPolling(ms) {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(function () {
+      loadMessages().catch(function () {});
+    }, ms);
+  }
+
+  function subscribeRealtime(rt) {
+    if (!rt || !rt.topic || !rt.url || !window.supabase) return;
+    try {
+      var sb = window.supabase.createClient(rt.url, rt.key);
+      channel = sb.channel(rt.topic, { config: { broadcast: { self: false } } });
+      channel.on("broadcast", { event: "new_message" }, function () {
+        loadMessages().catch(function () {});
+      });
+      channel.subscribe(function (status) {
+        if (status === "SUBSCRIBED") setPolling(15000);
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setPolling(3000);
+      });
+    } catch (e) {
+      // polling continua como fallback
+    }
+  }
+
   (async function boot() {
     try {
       const r = await api("/chat/start");
       if (r.user && r.user.name) {
-        document.querySelector(".chat-title b").textContent = "Suporte " + r.user.name.split(" ")[0];
+        document.querySelector(".chat-title b").textContent = "Comunidade Banca Diamante";
       }
       await loadMessages();
-      pollTimer = setInterval(() => loadMessages().catch(() => {}), 3000);
+      subscribeRealtime(r.realtime);
+      setPolling(3000);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) loadMessages().catch(function () {});
+      });
     } catch (e) {
       if (!/autenticado/i.test(e.message)) {
         $("#messages").innerHTML = '<div class="login-required">Não foi possível abrir o chat.<br /><a href="/login?redirect=/chat">Entrar</a></div>';

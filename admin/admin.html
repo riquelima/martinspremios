@@ -551,6 +551,7 @@
   <div class="toast" id="toast"></div>
 </div>
 
+<script src="/assets/supabase-browser.js"></script>
 <script>
 (function () {
   "use strict";
@@ -620,7 +621,7 @@
     $("#loginError").textContent = "";
     try {
       const r = await post("/admin/login", { email: $("#email").value.trim(), password: $("#password").value });
-      state.admin = { email: r.email, role: r.role };
+      state.admin = { email: r.email, role: r.role, realtime: r.realtime };
       showApp();
       loadOverview();
     } catch (err) {
@@ -636,7 +637,7 @@
   });
 
   /* ---------- navigation ---------- */
-  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"], chat: ["Chat", "Atendimento aos jogadores"] };
+  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"], chat: ["Chat", "Chat da comunidade"] };
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
@@ -834,7 +835,8 @@
   }
 
   /* ---------- chat ---------- */
-  const chatState = { conv: null, lastId: 0, timer: null, media: null, banned: false };
+  const chatState = { conv: null, lastId: 0, timer: null, media: null, banned: false, channel: null };
+  let sbClient = null;
   const chatEmojis = "😀 😁 😂 🤣 😊 😍 🥰 😘 😎 🤔 😅 😢 😭 😡 🙏 👍 👎 👏 🙌 💪 ❤️ 🔥 ✨ 🎰 🍀 💎 🏆 💰 😱 🤯 🥳 🤑 👀 🤝 ✅ ❌ ⚠️ 📌".split(" ");
 
   (function initEmojis() {
@@ -855,6 +857,29 @@
   function stopChatPolling() {
     if (chatState.timer) clearInterval(chatState.timer);
     chatState.timer = null;
+    unsubscribeChat();
+  }
+
+  function unsubscribeChat() {
+    if (chatState.channel) {
+      try { chatState.channel.unsubscribe(); } catch (e) {}
+      chatState.channel = null;
+    }
+  }
+
+  function subscribeChat(token) {
+    unsubscribeChat();
+    const rt = state.admin && state.admin.realtime;
+    if (!token || !rt || !window.supabase) return;
+    try {
+      if (!sbClient) sbClient = window.supabase.createClient(rt.url, rt.key);
+      chatState.channel = sbClient.channel("chat-" + token, { config: { broadcast: { self: false } } });
+      chatState.channel.on("broadcast", { event: "new_message" }, () => {
+        if (chatState.conv) loadChatMessages().catch(() => {});
+        loadChatConversations();
+      });
+      chatState.channel.subscribe();
+    } catch (e) {}
   }
 
   async function loadChatConversations() {
@@ -869,7 +894,7 @@
         const name = [c.userName, c.userSurname].filter(Boolean).join(" ") || "Usuário " + c.userId;
         const initials = (((c.userName || "U")[0] || "U") + ((c.userSurname || "")[0] || "")).toUpperCase();
         const active = chatState.conv && chatState.conv.id === c.id ? " active" : "";
-        return '<div class="chat-conv' + active + '" data-conv="' + c.id + '" data-user="' + c.userId + '" data-name="' + esc(name) + '" data-banned="' + (c.banned ? "1" : "0") + '">' +
+        return '<div class="chat-conv' + active + '" data-conv="' + c.id + '" data-user="' + c.userId + '" data-name="' + esc(name) + '" data-banned="' + (c.banned ? "1" : "0") + '" data-rt="' + esc(c.realtimeToken || "") + '">' +
           '<div class="c-avatar">' + esc(initials) + "</div>" +
           '<div class="c-main"><div class="c-name">' + esc(name) + (c.banned ? ' <span class="tag-ban">banido</span>' : "") + "</div>" +
           '<div class="c-last">' + esc(c.lastMessage || "Sem mensagens") + "</div></div>" +
@@ -883,6 +908,7 @@
             userId: Number(el.dataset.user),
             name: el.dataset.name,
             banned: el.dataset.banned === "1",
+            realtimeToken: el.dataset.rt,
           });
         });
       });
@@ -907,10 +933,16 @@
     $("#sec-chat").classList.add("chat-open");
     await loadChatMessages();
     loadChatConversations();
-    stopChatPolling();
+    subscribeChat(conv.realtimeToken);
+    stopChatPollingTimerOnly();
     chatState.timer = setInterval(() => {
       if (state.section === "chat" && chatState.conv) loadChatMessages().catch(() => {});
-    }, 4000);
+    }, 10000);
+  }
+
+  function stopChatPollingTimerOnly() {
+    if (chatState.timer) clearInterval(chatState.timer);
+    chatState.timer = null;
   }
 
   function addChatMessage(m) {
@@ -1044,7 +1076,7 @@
   (async function boot() {
     try {
       const s = await api("/admin/session");
-      state.admin = { email: s.email, role: s.role };
+      state.admin = { email: s.email, role: s.role, realtime: s.realtime };
       showApp();
       loadOverview();
     } catch (e) { showLogin(); }
