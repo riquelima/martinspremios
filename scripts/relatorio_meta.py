@@ -45,6 +45,7 @@ WABAS = [
     ("WABA 7", "1185142294202595", "1460776003789880"),
     ("WABA 8", "2323416525177026", "1551514771369674"),
     ("WABA 9", "1709500990767398", "1546449268546657"),
+    ("WABA 10", "1844060849856884", "1466001106602898", "META_WABA10_TOKEN"),
 ]
 
 # Envio do relatório: número do Henrique via WABA "Henrique 3"
@@ -94,6 +95,19 @@ def carrega_token(arg: str | None) -> str:
     sys.exit("META_ACCESS_TOKEN não encontrado (--token, env ou .env)")
 
 
+def token_do_env(nome: str) -> str | None:
+    """Le um token especifico (WABA de outra BM) do ambiente ou do .env."""
+    if os.environ.get(nome):
+        return os.environ[nome].strip()
+    env = ROOT / ".env"
+    if env.exists():
+        for linha in env.read_text(errors="ignore").splitlines():
+            linha = linha.strip()
+            if linha.startswith(nome + "="):
+                return linha.split("=", 1)[1].strip().strip("'\"")
+    return None
+
+
 # ---------------------------------------------------------------- graph
 
 def graph(url: str, token: str, tentativas: int = 3) -> dict:
@@ -120,7 +134,10 @@ def graph(url: str, token: str, tentativas: int = 3) -> dict:
 
 
 def consulta_waba(token: str, inicio: int, fim: int, item) -> dict:
-    rotulo, waba, pid = item
+    rotulo, waba, pid = item[0], item[1], item[2]
+    # item[3] opcional: nome da variavel de ambiente com o token da WABA
+    if len(item) > 3 and item[3]:
+        token = token_do_env(item[3]) or token
     campos = urllib.parse.quote(
         f"analytics.start({inicio}).end({fim}).granularity(DAY),"
         "health_status,whatsapp_business_manager_messaging_limit"
