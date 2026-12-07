@@ -12,15 +12,31 @@
     var st = document.createElement("style");
     st.id = STYLE_ID;
     st.textContent =
-      "." + CLASS + "{padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) !important}";
+      "." + CLASS + "{padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) !important}" +
+      "@media (max-width:899px){[class*='bottomContent']{padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px)) !important}}";
     document.head.appendChild(st);
   }
 
   function findExtentElement(container) {
+    var nested = new Set();
+    container.querySelectorAll("*").forEach(function (el) {
+      if (el.closest("nav")) return;
+      if (el.scrollHeight > el.clientHeight + 10) {
+        var ov = getComputedStyle(el).overflowY;
+        if (ov === "auto" || ov === "scroll" || ov === "hidden") nested.add(el);
+      }
+    });
+
     var maxBottom = 0;
     var deepest = null;
     container.querySelectorAll("*").forEach(function (el) {
       if (el.closest("nav")) return;
+      if (nested.has(el)) return;
+      var p = el.parentElement;
+      while (p && p !== container) {
+        if (nested.has(p)) return;
+        p = p.parentElement;
+      }
       var r = el.getBoundingClientRect();
       if (r.height <= 0) return;
       var bottom = r.bottom + container.scrollTop;
@@ -42,6 +58,8 @@
   function applyTo(container) {
     if (container.scrollHeight <= container.clientHeight + 40) return;
     if (container.clientHeight < 240) return;
+    var nav = document.querySelector("nav");
+    if (nav && container.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top + 4) return;
     var el = findExtentElement(container);
     if (!el || el === container) return;
     if (el.classList.contains(CLASS)) return;
