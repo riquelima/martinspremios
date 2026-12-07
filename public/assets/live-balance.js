@@ -74,7 +74,7 @@
 
   /* Chip de saldo nas telas que não mostram o saldo. */
   function injectChip() {
-    if (!/^\/(saque|deposito)\/?/.test(location.pathname)) return;
+    if (!/^\/saque\/?/.test(location.pathname)) return;
     if (document.querySelector("[data-bd-balance-chip]")) return;
     var main = document.querySelector('[class*="mainWrapper"]') || document.querySelector("main");
     if (!main) return;

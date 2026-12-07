@@ -13,7 +13,11 @@
     st.id = STYLE_ID;
     st.textContent =
       "." + CLASS + "{padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) !important}" +
-      "@media (max-width:899px){[class*='bottomContent']{padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px)) !important}}";
+      "@media (max-width:899px){[class*='bottomContent']{padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px)) !important}}" +
+      ".bd-deposit [class*='pageContent']{height:auto !important;min-height:100% !important}" +
+      ".bd-deposit [class*='DepositPage'][class*='container']{display:block !important;height:auto !important}" +
+      ".bd-deposit [class*='topContent']{overflow:visible !important;height:auto !important;max-height:none !important}" +
+      ".bd-deposit [class*='bottomContent']{position:static !important;margin-top:16px}";
     document.head.appendChild(st);
   }
 
@@ -93,6 +97,7 @@
 
   function apply() {
     if (!window.matchMedia("(max-width: 899px)").matches) return;
+    document.documentElement.classList.toggle("bd-deposit", /^\/deposito\/?$/.test(location.pathname));
     if (!document.querySelector("nav")) return;
     injectStyle();
     collectScrollables().forEach(applyTo);
