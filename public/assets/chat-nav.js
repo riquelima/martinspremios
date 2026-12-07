@@ -48,19 +48,25 @@
     });
     if (items.length < 3) return;
 
-    var ref = items[0];
+    var ref = items.find(function (el) {
+      return !el.getAttribute("aria-current") && !/selected/i.test(el.className.toString());
+    }) || items[0];
     var chat = ref.cloneNode(true);
     chat.setAttribute("href", "/chat");
     chat.setAttribute("aria-label", "Chat");
     chat.removeAttribute("aria-current");
     chat.removeAttribute("data-chat-injected");
 
-    // remove indicador de ativo e classes de seleção
+    // remove indicador de ativo e classes de seleção (inclusive no próprio link)
+    function cleanClasses(node) {
+      Array.prototype.slice.call(node.classList).forEach(function (c) {
+        if (/selected|active/i.test(c) && !/menuButton/i.test(c)) node.classList.remove(c);
+      });
+    }
+    cleanClasses(chat);
     chat.querySelectorAll(".activeIndicator, [class*='activeIndicator']").forEach(function (n) { n.remove(); });
     Array.prototype.forEach.call(chat.querySelectorAll("*"), function (n) {
-      Array.prototype.slice.call(n.classList).forEach(function (c) {
-        if (/selected|active/i.test(c) && !/menuButton/i.test(c)) n.classList.remove(c);
-      });
+      cleanClasses(n);
     });
 
     // ícone
