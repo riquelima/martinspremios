@@ -8,6 +8,7 @@ import proxyHandler from "../api/proxy.mjs";
 import {
   BUILD_ID,
   DEVTOOL_GUARD,
+  DEVTOOL_PATCH,
   isAppRoute,
   patchAppJs,
   resolveNextDataFile,
@@ -239,5 +240,6 @@ test("devtool guard presence check in chunk", () => {
     path.join(VERCEL_PUBLIC, "_next", "static", "chunks", "0iuvyf12766g1.js"),
     "utf8"
   );
-  assert.ok(chunk.includes(DEVTOOL_GUARD), "default build preserves original devtool guard");
+  assert.ok(!chunk.includes(DEVTOOL_GUARD), "build removes the devtool guard");
+  assert.ok(chunk.includes(DEVTOOL_PATCH), "build applies the no-op patch");
 });
