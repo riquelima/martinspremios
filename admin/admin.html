@@ -327,7 +327,10 @@
   .chat-conv { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--bg); cursor: pointer; }
   .chat-conv:hover { background: #fafcff; }
   .chat-conv.active { background: var(--brand-soft-2); }
-  .chat-conv .c-avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand-click); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .chat-conv .c-avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand-click); display: grid; place-items: center; font-weight: 800; font-size: 14px; overflow: hidden; }
+  .chat-conv .c-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .chat-user-avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; display: none; background: var(--brand-soft); border: 1px solid var(--stroke); }
+  .chat-user-avatar.show { display: block; }
   .chat-conv .c-main { flex: 1; min-width: 0; }
   .chat-conv .c-name { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
   .chat-conv .c-last { color: var(--text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -508,6 +511,7 @@
             <div class="panel-head">
               <div class="row" style="gap:8px">
                 <button class="btn btn-sm chat-back" id="chatBack">Voltar</button>
+                <img id="chatUserAvatar" class="chat-user-avatar" alt="" />
                 <div>
                   <h3 id="chatUserName">Selecione uma conversa</h3>
                   <div class="muted" id="chatUserMeta" style="font-size:12px"></div>
@@ -867,6 +871,29 @@
     }
   }
 
+  function setChatHeaderAvatar(url) {
+    const av = $("#chatUserAvatar");
+    if (!av) return;
+    if (url) {
+      av.src = url;
+      av.classList.add("show");
+    } else {
+      av.removeAttribute("src");
+      av.classList.remove("show");
+    }
+  }
+
+  async function syncChatAvatar() {
+    if (!chatState.conv) return;
+    try {
+      const r = await api("/admin/chat/conversations");
+      const c = (r.items || []).find((x) => x.id === chatState.conv.id);
+      if (!c) return;
+      chatState.conv.avatarUrl = c.avatarUrl;
+      setChatHeaderAvatar(c.avatarUrl);
+    } catch (e) {}
+  }
+
   function subscribeChat(token) {
     unsubscribeChat();
     const rt = state.admin && state.admin.realtime;
@@ -877,6 +904,10 @@
       chatState.channel.on("broadcast", { event: "new_message" }, () => {
         if (chatState.conv) loadChatMessages().catch(() => {});
         loadChatConversations();
+      });
+      chatState.channel.on("broadcast", { event: "avatar_updated" }, () => {
+        loadChatConversations();
+        syncChatAvatar();
       });
       chatState.channel.subscribe();
     } catch (e) {}
@@ -894,8 +925,8 @@
         const name = [c.userName, c.userSurname].filter(Boolean).join(" ") || "Usuário " + c.userId;
         const initials = (((c.userName || "U")[0] || "U") + ((c.userSurname || "")[0] || "")).toUpperCase();
         const active = chatState.conv && chatState.conv.id === c.id ? " active" : "";
-        return '<div class="chat-conv' + active + '" data-conv="' + c.id + '" data-user="' + c.userId + '" data-name="' + esc(name) + '" data-banned="' + (c.banned ? "1" : "0") + '" data-rt="' + esc(c.realtimeToken || "") + '">' +
-          '<div class="c-avatar">' + esc(initials) + "</div>" +
+        return '<div class="chat-conv' + active + '" data-conv="' + c.id + '" data-user="' + c.userId + '" data-name="' + esc(name) + '" data-banned="' + (c.banned ? "1" : "0") + '" data-rt="' + esc(c.realtimeToken || "") + '" data-avatar="' + esc(c.avatarUrl || "") + '">' +
+          '<div class="c-avatar">' + (c.avatarUrl ? '<img src="' + esc(c.avatarUrl) + '" alt="" />' : esc(initials)) + "</div>" +
           '<div class="c-main"><div class="c-name">' + esc(name) + (c.banned ? ' <span class="tag-ban">banido</span>' : "") + "</div>" +
           '<div class="c-last">' + esc(c.lastMessage || "Sem mensagens") + "</div></div>" +
           (c.unread ? '<span class="badge">' + c.unread + "</span>" : "") +
@@ -909,6 +940,7 @@
             name: el.dataset.name,
             banned: el.dataset.banned === "1",
             realtimeToken: el.dataset.rt,
+            avatarUrl: el.dataset.avatar || null,
           });
         });
       });
@@ -926,6 +958,7 @@
     $("#chatFileInput").value = "";
     $("#chatUserName").textContent = conv.name;
     $("#chatUserMeta").textContent = "Usuário #" + conv.userId + (conv.banned ? " · banido do chat" : "");
+    setChatHeaderAvatar(conv.avatarUrl);
     $("#chatActions").style.display = "flex";
     $("#chatComposer").style.display = "block";
     $("#chatBanBtn").textContent = conv.banned ? "Desbanir" : "Banir";
@@ -953,12 +986,20 @@
     const b = document.createElement("div");
     b.className = "b";
     if (m.mediaUrl) {
-      const img = document.createElement("img");
-      img.src = m.mediaUrl;
-      img.alt = "Mídia";
-      img.loading = "lazy";
-      img.addEventListener("click", () => window.open(m.mediaUrl, "_blank"));
-      b.appendChild(img);
+      if (String(m.mediaType || "").indexOf("audio/") === 0) {
+        const au = document.createElement("audio");
+        au.controls = true;
+        au.src = m.mediaUrl;
+        au.style.maxWidth = "100%";
+        b.appendChild(au);
+      } else {
+        const img = document.createElement("img");
+        img.src = m.mediaUrl;
+        img.alt = "Mídia";
+        img.loading = "lazy";
+        img.addEventListener("click", () => window.open(m.mediaUrl, "_blank"));
+        b.appendChild(img);
+      }
     }
     if (m.body) b.appendChild(document.createTextNode(m.body));
     const t = document.createElement("span");
@@ -1028,6 +1069,7 @@
   $("#chatBack").addEventListener("click", () => {
     $("#sec-chat").classList.remove("chat-open");
     stopChatPolling();
+    setChatHeaderAvatar(null);
   });
   $("#chatRefresh").addEventListener("click", () => loadChatConversations());
   $("#chatBanBtn").addEventListener("click", async () => {

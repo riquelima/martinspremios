@@ -70,6 +70,14 @@
   .chat-title { min-width: 0; }
   .chat-title b { display: block; font-size: 15px; line-height: 1.15; }
   .chat-title span { display: flex; align-items: center; gap: 5px; color: var(--text-2); font-size: 12px; }
+  .user-avatar {
+    width: 36px; height: 36px; flex: none; margin-left: auto;
+    border-radius: 50%; object-fit: cover;
+    border: 1px solid var(--stroke);
+    background: var(--brand-soft-2);
+    display: none;
+  }
+  .user-avatar.show { display: block; }
   .dot-online { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
 
   .messages {
@@ -138,6 +146,8 @@
   }
   .icon-btn:active { background: var(--bg); }
   .icon-btn:disabled { opacity: 0.4; }
+  .icon-btn.recording { color: #f20d0d; background: #fee2e2; animation: rec 1s ease-in-out infinite; }
+  @keyframes rec { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
   .input-wrap {
     flex: 1 1 auto;
     background: var(--bg);
@@ -197,6 +207,7 @@
     <b>Comunidade Banca Diamante</b>
     <span><i class="dot-online"></i> Chat da comunidade · online</span>
   </div>
+  <img id="userAvatar" class="user-avatar" alt="Sua foto" />
 </header>
 
 <div class="messages" id="messages">
@@ -218,6 +229,9 @@
   <div class="input-row">
     <button class="icon-btn" id="emojiBtn" aria-label="Emojis" disabled>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><line x1="9" y1="9.5" x2="9.01" y2="9.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5"/></svg>
+    </button>
+    <button class="icon-btn" id="micBtn" aria-label="Gravar áudio" disabled>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
     </button>
     <button class="icon-btn" id="attachBtn" aria-label="Enviar mídia" disabled>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>
@@ -267,6 +281,7 @@
     $("#sendBtn").disabled = !on;
     $("#emojiBtn").disabled = !on;
     $("#attachBtn").disabled = !on;
+    $("#micBtn").disabled = !on;
   }
 
   function fmtTime(v) {
@@ -281,12 +296,20 @@
     const b = document.createElement("div");
     b.className = "bubble";
     if (m.mediaUrl) {
-      const img = document.createElement("img");
-      img.src = m.mediaUrl;
-      img.alt = "Mídia enviada";
-      img.loading = "lazy";
-      img.addEventListener("click", () => window.open(m.mediaUrl, "_blank"));
-      b.appendChild(img);
+      if (String(m.mediaType || "").indexOf("audio/") === 0) {
+        const au = document.createElement("audio");
+        au.controls = true;
+        au.src = m.mediaUrl;
+        au.style.maxWidth = "100%";
+        b.appendChild(au);
+      } else {
+        const img = document.createElement("img");
+        img.src = m.mediaUrl;
+        img.alt = "Mídia enviada";
+        img.loading = "lazy";
+        img.addEventListener("click", () => window.open(m.mediaUrl, "_blank"));
+        b.appendChild(img);
+      }
     }
     if (m.body) {
       const t = document.createElement("span");
@@ -380,6 +403,51 @@
   });
   $("#previewRemove").addEventListener("click", clearPreview);
 
+  /* áudio */
+  let recorder = null, recChunks = [], recording = false;
+  async function toggleMic() {
+    if (recording && recorder) {
+      recorder.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recChunks = [];
+      const preferred = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(
+        (t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)
+      );
+      recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
+      recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        recording = false;
+        $("#micBtn").classList.remove("recording");
+        const type = (recorder && recorder.mimeType) || "audio/webm";
+        const blob = new Blob(recChunks, { type });
+        if (blob.size < 200) return;
+        if (blob.size > 10 * 1024 * 1024) { alert("Áudio muito longo (máx. 10 MB)"); return; }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const up = await post("/chat/upload", { dataUrl: reader.result, filename: "audio" });
+            if (!up.ok) throw new Error(up.message || "Falha no upload do áudio");
+            await post("/chat/send", { body: "", mediaUrl: up.url, mediaType: up.mediaType });
+            await loadMessages();
+          } catch (e) {
+            alert(e.message || "Erro ao enviar o áudio");
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+      recorder.start();
+      recording = true;
+      $("#micBtn").classList.add("recording");
+    } catch (e) {
+      alert("Não foi possível acessar o microfone. Verifique a permissão do navegador.");
+    }
+  }
+  $("#micBtn").addEventListener("click", toggleMic);
+
   /* envio */
   $("#sendBtn").addEventListener("click", send);
   $("#msgInput").addEventListener("keydown", (e) => {
@@ -407,6 +475,9 @@
       channel.on("broadcast", { event: "new_message" }, function () {
         loadMessages().catch(function () {});
       });
+      channel.on("broadcast", { event: "avatar_updated" }, function (ev) {
+        if (ev.payload && ev.payload.avatarUrl) setUserAvatar(ev.payload.avatarUrl);
+      });
       channel.subscribe(function (status) {
         if (status === "SUBSCRIBED") setPolling(15000);
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setPolling(3000);
@@ -416,9 +487,22 @@
     }
   }
 
+  function setUserAvatar(url) {
+    var el = $("#userAvatar");
+    if (!el) return;
+    if (url) {
+      el.src = url;
+      el.classList.add("show");
+    } else {
+      el.removeAttribute("src");
+      el.classList.remove("show");
+    }
+  }
+
   (async function boot() {
     try {
       const r = await api("/chat/start");
+      if (r.user) setUserAvatar(r.user.avatarUrl);
       if (r.user && r.user.name) {
         document.querySelector(".chat-title b").textContent = "Comunidade Banca Diamante";
       }

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getWithdrawPageData } from "../lib/supabase-backend.mjs";
 import {
   absolutizeBrandUrl,
   applyBrandLogo,
@@ -86,8 +87,7 @@ async function isAuthenticated(req) {
   );
 }
 
-function send(res, status, body, contentType, extraHeaders = {}) {
-  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body, "utf8");
+function send(res, status, body, contentType, extraHeaders = {}) {  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body, "utf8");
   res.statusCode = status;
   res.setHeader("Content-Type", contentType);
   res.setHeader("Content-Length", String(buf.length));
@@ -98,6 +98,26 @@ function send(res, status, body, contentType, extraHeaders = {}) {
     res.end();
   } else {
     res.end(buf);
+  }
+}
+
+async function patchWithdrawData(html, req) {
+  const cookies = parseCookies(req.headers.cookie || "");
+  if (!cookies.mp_session) return html;
+  const live = await getWithdrawPageData(cookies.mp_session);
+  if (!live) return html;
+  const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+  if (!m) return html;
+  try {
+    const data = JSON.parse(m[1]);
+    const props = data && data.props && data.props.pageProps;
+    if (!props) return html;
+    props.walletBalance = live.walletBalance;
+    props.withdrawHistory = live.withdrawHistory;
+    const json = JSON.stringify(data).replace(/<\/script/gi, "<\\/script");
+    return html.replace(m[0], `<script id="__NEXT_DATA__" type="application/json">${json}</script>`);
+  } catch {
+    return html;
   }
 }
 
@@ -177,10 +197,14 @@ export default async function handler(req, res) {
       isAppRoute(reqPath) && !reqPath.startsWith("/admin") && !reqPath.startsWith("/chat")
         ? html.replace(
             /<\/body>/i,
-            '<script defer src="/assets/chat-nav.js?v=3"></script><script defer src="/assets/invite-whatsapp.js?v=3"></script><script defer src="/assets/app-mobile.js?v=3"></script><script defer src="/assets/live-balance.js?v=3"></script></body>'
+            '<script defer src="/assets/chat-nav.js?v=3"></script><script defer src="/assets/invite-whatsapp.js?v=3"></script><script defer src="/assets/app-mobile.js?v=3"></script><script defer src="/assets/live-balance.js?v=3"></script><script defer src="/assets/avatar.js?v=1"></script></body>'
           )
         : html;
-    return send(res, 200, withChatNav, "text/html; charset=utf-8", {
+    const finalHtml =
+      reqPath === "/saque" || reqPath === "/saque/"
+        ? await patchWithdrawData(withChatNav, req)
+        : withChatNav;
+    return send(res, 200, finalHtml, "text/html; charset=utf-8", {
       "Cache-Control": "no-store",
     });
   }

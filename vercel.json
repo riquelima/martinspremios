@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": ".vercel_public",
+  "crons": [
+    {
+      "path": "/api/cron/chat-cleanup",
+      "schedule": "0 3 * * *"
+    }
+  ],
   "functions": {
     "api/page.mjs": {
       "includeFiles": ".vercel_server_data/**"
