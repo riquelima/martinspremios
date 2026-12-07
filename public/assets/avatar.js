@@ -86,9 +86,37 @@
     input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
-    input.hidden = true;
+    // fora da tela em vez de display:none (o Safari do iPhone não abre o seletor em input oculto)
+    input.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;";
     document.body.appendChild(input);
     input.addEventListener("change", upload);
+  }
+
+  function setBusy(on) {
+    var cam = document.querySelector(".bd-avatar-cam");
+    if (cam) {
+      cam.disabled = !!on;
+      cam.style.opacity = on ? "0.55" : "";
+    }
+    var img = document.querySelector("img.bd-avatar-img");
+    if (img) img.style.filter = on ? "brightness(0.65)" : "";
+  }
+
+  function showMessage(text) {
+    var box = document.querySelector(".bd-avatar-msg");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "bd-avatar-msg";
+      box.style.cssText =
+        "margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:#fee2e2;color:#991b1b;" +
+        "font-size:13px;font-weight:600;text-align:center";
+      var av = containers()[0];
+      if (av && av.parentElement) av.parentElement.insertBefore(box, av.nextSibling);
+      else document.body.appendChild(box);
+    }
+    box.textContent = text;
+    clearTimeout(box._t);
+    box._t = setTimeout(function () { box.remove(); }, 8000);
   }
 
   function readAndResize(file) {
@@ -129,10 +157,11 @@
     var f = input.files && input.files[0];
     if (!f) return;
     if (f.size > 25 * 1024 * 1024) {
-      toast("Imagem muito grande (máx. 25 MB)");
+      showMessage("Imagem muito grande (máx. 25 MB)");
       input.value = "";
       return;
     }
+    setBusy(true);
     readAndResize(f)
       .then(function (media) {
         return fetch(API, {
@@ -149,8 +178,14 @@
         applyAvatar(r.b.avatarUrl);
         toast("Foto atualizada");
       })
-      .catch(function (e) { toast(e.message || "Erro ao enviar a foto"); })
-      .then(function () { input.value = ""; });
+      .catch(function (e) {
+        console.warn("[avatar]", e);
+        showMessage(e.message || "Erro ao enviar a foto");
+      })
+      .then(function () {
+        setBusy(false);
+        input.value = "";
+      });
   }
 
   function subscribe(rt) {
