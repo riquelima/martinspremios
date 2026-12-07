@@ -134,6 +134,18 @@
       "width:" + from.width + "px;height:" + from.height + "px";
     nav.appendChild(pill);
     active.style.opacity = "0";
+
+    // escurece o conteúdo suavemente antes da troca de página, evitando o flash branco
+    var overlay = document.createElement("div");
+    overlay.style.cssText =
+      "position:fixed;inset:0;background:#f2f2f2;z-index:990;pointer-events:none;opacity:0";
+    document.body.appendChild(overlay);
+    overlay.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 320,
+      easing: "ease-in",
+      fill: "forwards",
+    });
+
     var dx = to.left - from.left;
     var dy = to.top - from.top;
     var anim = pill.animate(
