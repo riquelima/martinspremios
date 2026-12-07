@@ -12,10 +12,36 @@
     return document.querySelector("nav[aria-label='Navegação principal']") || document.querySelector("nav");
   }
 
+  function syncChatLabel(chat) {
+    var nav = chat.parentElement;
+    if (!nav) return;
+    var ref = Array.prototype.find.call(
+      nav.querySelectorAll('a[class*="menuButton"]'),
+      function (a) { return a !== chat; }
+    );
+    if (!ref) return;
+    chat.style.width = ref.style.width;
+    chat.style.padding = ref.style.padding;
+    var refLabel = ref.querySelector('[class*="menuLabel"]');
+    var myLabel = chat.querySelector('[class*="menuLabel"]');
+    if (refLabel && myLabel) {
+      myLabel.style.opacity = refLabel.style.opacity;
+      myLabel.style.height = refLabel.style.height;
+      myLabel.style.overflow = refLabel.style.overflow || "hidden";
+      var hidden = refLabel.getAttribute("aria-hidden");
+      if (hidden) myLabel.setAttribute("aria-hidden", hidden);
+      else myLabel.removeAttribute("aria-hidden");
+    }
+  }
+
   function inject() {
     var nav = findNav();
     if (!nav) return;
-    if (nav.querySelector('a[href="/chat"]')) return;
+    var existing = nav.querySelector('a[href="/chat"]');
+    if (existing) {
+      syncChatLabel(existing);
+      return;
+    }
 
     var items = Array.prototype.filter.call(nav.children, function (el) {
       return el.tagName === "A" || el.tagName === "BUTTON";
@@ -57,6 +83,13 @@
 
     var middle = Math.floor(items.length / 2);
     nav.insertBefore(chat, items[middle]);
+
+    if (!window.__chatNavSync) {
+      window.__chatNavSync = setInterval(function () {
+        var c = document.querySelector('nav a[href="/chat"]');
+        if (c) syncChatLabel(c);
+      }, 250);
+    }
   }
 
   function start() {
