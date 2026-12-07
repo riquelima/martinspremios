@@ -20,13 +20,13 @@
       function (a) { return a !== chat; }
     );
     if (!ref) return;
-    chat.style.width = ref.style.width;
-    chat.style.padding = ref.style.padding;
+    if (chat.style.width !== ref.style.width) chat.style.width = ref.style.width;
+    if (chat.style.padding !== ref.style.padding) chat.style.padding = ref.style.padding;
     var refLabel = ref.querySelector('[class*="menuLabel"]');
     var myLabel = chat.querySelector('[class*="menuLabel"]');
     if (refLabel && myLabel) {
-      myLabel.style.opacity = refLabel.style.opacity;
-      myLabel.style.height = refLabel.style.height;
+      if (myLabel.style.opacity !== refLabel.style.opacity) myLabel.style.opacity = refLabel.style.opacity;
+      if (myLabel.style.height !== refLabel.style.height) myLabel.style.height = refLabel.style.height;
       myLabel.style.overflow = refLabel.style.overflow || "hidden";
       var hidden = refLabel.getAttribute("aria-hidden");
       if (hidden) myLabel.setAttribute("aria-hidden", hidden);
@@ -90,12 +90,18 @@
     var middle = Math.floor(items.length / 2);
     nav.insertBefore(chat, items[middle]);
 
-    if (!window.__chatNavSync) {
-      window.__chatNavSync = setInterval(function () {
-        var c = document.querySelector('nav a[href="/chat"]');
-        if (c) syncChatLabel(c);
-      }, 250);
-    }
+    startSyncLoop();
+  }
+
+  function startSyncLoop() {
+    if (window.__chatNavRaf) return;
+    var loop = function () {
+      window.__chatNavRaf = requestAnimationFrame(loop);
+      if (document.hidden) return;
+      var c = document.querySelector('nav a[href="/chat"]');
+      if (c) syncChatLabel(c);
+    };
+    window.__chatNavRaf = requestAnimationFrame(loop);
   }
 
   function start() {
