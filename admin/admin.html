@@ -319,6 +319,47 @@
     .topbar { align-items: center; }
     .topbar h2 { font-size: 20px; }
   }
+
+  /* ---------- Chat admin ---------- */
+  .chat-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  .chat-list-panel, .chat-view-panel { margin: 0; display: flex; flex-direction: column; min-height: 540px; }
+  .chat-conv-list { overflow-y: auto; max-height: 62dvh; }
+  .chat-conv { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--bg); cursor: pointer; }
+  .chat-conv:hover { background: #fafcff; }
+  .chat-conv.active { background: var(--brand-soft-2); }
+  .chat-conv .c-avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand-click); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .chat-conv .c-main { flex: 1; min-width: 0; }
+  .chat-conv .c-name { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .chat-conv .c-last { color: var(--text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-conv .badge { background: var(--brand); color: #fff; border-radius: 999px; font-size: 10px; font-weight: 800; padding: 2px 7px; }
+  .chat-conv .tag-ban { background: var(--error-bg); color: var(--error); border-radius: 999px; font-size: 9px; font-weight: 800; padding: 2px 6px; text-transform: uppercase; }
+  .chat-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; max-height: 52dvh; background: #fafcff; }
+  .cmsg { max-width: 78%; display: flex; }
+  .cmsg.them { align-self: flex-start; }
+  .cmsg.me { align-self: flex-end; }
+  .cmsg .b { padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+  .cmsg.them .b { background: #fff; border: 1px solid var(--stroke); border-bottom-left-radius: 4px; }
+  .cmsg.me .b { background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+  .cmsg .b img { display: block; max-width: 100%; border-radius: 8px; max-height: 220px; margin-bottom: 4px; cursor: zoom-in; }
+  .cmsg .t { font-size: 10px; opacity: 0.65; display: block; text-align: right; margin-top: 3px; }
+  .chat-composer { border-top: 1px solid var(--stroke); padding: 10px 12px; }
+  .chat-preview { display: none; align-items: center; gap: 8px; padding-bottom: 8px; }
+  .chat-preview.show { display: flex; }
+  .chat-preview img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+  .chat-preview span { flex: 1; font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-emojis { display: none; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); max-height: 120px; overflow-y: auto; padding-bottom: 8px; }
+  .chat-emojis.show { display: grid; }
+  .chat-emojis button { border: none; background: none; font-size: 20px; height: 34px; cursor: pointer; border-radius: 6px; }
+  .chat-emojis button:hover { background: var(--bg); }
+  .chat-back { display: none; }
+  @media (max-width: 899px) {
+    .chat-layout { grid-template-columns: 1fr; }
+    .chat-back { display: inline-flex; }
+    #sec-chat.chat-open .chat-list-panel { display: none; }
+    #sec-chat:not(.chat-open) .chat-view-panel { display: none; }
+    .chat-msgs { max-height: none; min-height: 45dvh; }
+    .chat-list-panel, .chat-view-panel { min-height: 0; }
+  }
 </style>
 </head>
 <body>
@@ -361,12 +402,13 @@
       </div>
       <nav class="nav">
         <div class="nav-inner">
-          <button class="nav-item active" data-section="overview"><span class="ico">◎</span> Visão geral</button>
-          <button class="nav-item" data-section="users"><span class="ico">◉</span> Usuários</button>
-          <button class="nav-item" data-section="deposits"><span class="ico">▲</span> Depósitos</button>
-          <button class="nav-item" data-section="withdrawals"><span class="ico">▼</span> Saques</button>
-          <button class="nav-item" data-section="tickets"><span class="ico">✦</span> Apostas</button>
-          <button class="nav-item" data-section="transactions"><span class="ico">≡</span> Transações</button>
+          <button class="nav-item active" data-section="overview"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg></span> Visão geral</button>
+          <button class="nav-item" data-section="users"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z"/></svg></span> Usuários</button>
+          <button class="nav-item" data-section="deposits"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10l4-4 1.4 1.4L12 16l-5.4-5.6L8 9l4 4V3h-0zM4 19h16v2H4z"/></svg></span> Depósitos</button>
+          <button class="nav-item" data-section="withdrawals"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17V7l-4 4-1.4-1.4L12 4l5.4 5.6L16 11l-4-4v10zM4 19h16v2H4z"/></svg></span> Saques</button>
+          <button class="nav-item" data-section="tickets"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7zm6 0v10h2V7H9z"/></svg></span> Apostas</button>
+          <button class="nav-item" data-section="transactions"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v3H4zm0 5.5h16v3H4zM4 16h16v3H4z"/></svg></span> Transações</button>
+          <button class="nav-item" data-section="chat"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2z"/></svg></span> Chat</button>
         </div>
       </nav>
       <div class="spacer"></div>
@@ -452,6 +494,47 @@
         <div class="panel">
           <div class="panel-head"><h3>Transações</h3></div>
           <div class="table-wrap" id="transactionsTable"></div>
+        </div>
+      </section>
+
+      <!-- CHAT -->
+      <section class="section" id="sec-chat">
+        <div class="chat-layout" id="chatLayout">
+          <div class="panel chat-list-panel">
+            <div class="panel-head"><h3>Conversas</h3><button class="btn btn-sm btn-soft" id="chatRefresh">Atualizar</button></div>
+            <div class="chat-conv-list" id="chatConvList"></div>
+          </div>
+          <div class="panel chat-view-panel" id="chatView">
+            <div class="panel-head">
+              <div class="row" style="gap:8px">
+                <button class="btn btn-sm chat-back" id="chatBack">Voltar</button>
+                <div>
+                  <h3 id="chatUserName">Selecione uma conversa</h3>
+                  <div class="muted" id="chatUserMeta" style="font-size:12px"></div>
+                </div>
+              </div>
+              <div class="row" id="chatActions" style="display:none">
+                <button class="btn btn-sm btn-danger" id="chatBanBtn">Banir</button>
+                <button class="btn btn-sm" id="chatDeleteBtn">Excluir conversa</button>
+              </div>
+            </div>
+            <div class="chat-msgs" id="chatMsgs"><div class="empty">Escolha uma conversa à esquerda.</div></div>
+            <div class="chat-composer" id="chatComposer" style="display:none">
+              <div class="chat-preview" id="chatPreview">
+                <img id="chatPreviewImg" alt="Prévia" />
+                <span id="chatPreviewName"></span>
+                <button class="btn btn-sm" id="chatPreviewRemove">×</button>
+              </div>
+              <div class="chat-emojis" id="chatEmojis"></div>
+              <div class="row" style="flex-wrap:nowrap;gap:6px">
+                <button class="btn btn-sm" id="chatEmojiBtn" type="button">😀</button>
+                <button class="btn btn-sm" id="chatAttachBtn" type="button">📎</button>
+                <input class="search" id="chatInput" placeholder="Responder ao jogador..." style="flex:1 1 auto;min-width:0" />
+                <button class="btn btn-sm btn-primary" id="chatSendBtn" type="button">Enviar</button>
+              </div>
+              <input type="file" id="chatFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -553,7 +636,7 @@
   });
 
   /* ---------- navigation ---------- */
-  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"] };
+  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"], chat: ["Chat", "Atendimento aos jogadores"] };
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
@@ -572,12 +655,14 @@
   $("#refreshBtn").addEventListener("click", () => loadSection(state.section));
 
   function loadSection(sec) {
+    if (sec !== "chat") stopChatPolling();
     if (sec === "overview") loadOverview();
     if (sec === "users") loadUsers();
     if (sec === "deposits") loadDeposits();
     if (sec === "withdrawals") loadWithdrawals();
     if (sec === "tickets") loadTickets();
     if (sec === "transactions") loadTransactions();
+    if (sec === "chat") loadChatConversations();
   }
 
   /* ---------- overview ---------- */
@@ -747,6 +832,213 @@
         : '<div class="empty">Nenhuma transação</div>';
     } catch (e) { toast(e.message, true); }
   }
+
+  /* ---------- chat ---------- */
+  const chatState = { conv: null, lastId: 0, timer: null, media: null, banned: false };
+  const chatEmojis = "😀 😁 😂 🤣 😊 😍 🥰 😘 😎 🤔 😅 😢 😭 😡 🙏 👍 👎 👏 🙌 💪 ❤️ 🔥 ✨ 🎰 🍀 💎 🏆 💰 😱 🤯 🥳 🤑 👀 🤝 ✅ ❌ ⚠️ 📌".split(" ");
+
+  (function initEmojis() {
+    const box = $("#chatEmojis");
+    chatEmojis.forEach((e) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = e;
+      b.addEventListener("click", () => {
+        const i = $("#chatInput");
+        i.value += e;
+        i.focus();
+      });
+      box.appendChild(b);
+    });
+  })();
+
+  function stopChatPolling() {
+    if (chatState.timer) clearInterval(chatState.timer);
+    chatState.timer = null;
+  }
+
+  async function loadChatConversations() {
+    try {
+      const r = await api("/admin/chat/conversations");
+      const items = r.items || [];
+      if (!items.length) {
+        $("#chatConvList").innerHTML = '<div class="empty">Nenhuma conversa ainda</div>';
+        return;
+      }
+      $("#chatConvList").innerHTML = items.map((c) => {
+        const name = [c.userName, c.userSurname].filter(Boolean).join(" ") || "Usuário " + c.userId;
+        const initials = (((c.userName || "U")[0] || "U") + ((c.userSurname || "")[0] || "")).toUpperCase();
+        const active = chatState.conv && chatState.conv.id === c.id ? " active" : "";
+        return '<div class="chat-conv' + active + '" data-conv="' + c.id + '" data-user="' + c.userId + '" data-name="' + esc(name) + '" data-banned="' + (c.banned ? "1" : "0") + '">' +
+          '<div class="c-avatar">' + esc(initials) + "</div>" +
+          '<div class="c-main"><div class="c-name">' + esc(name) + (c.banned ? ' <span class="tag-ban">banido</span>' : "") + "</div>" +
+          '<div class="c-last">' + esc(c.lastMessage || "Sem mensagens") + "</div></div>" +
+          (c.unread ? '<span class="badge">' + c.unread + "</span>" : "") +
+          "</div>";
+      }).join("");
+      $("#chatConvList").querySelectorAll("[data-conv]").forEach((el) => {
+        el.addEventListener("click", () => {
+          openChat({
+            id: Number(el.dataset.conv),
+            userId: Number(el.dataset.user),
+            name: el.dataset.name,
+            banned: el.dataset.banned === "1",
+          });
+        });
+      });
+    } catch (e) {
+      toast(e.message, true);
+    }
+  }
+
+  async function openChat(conv) {
+    chatState.conv = conv;
+    chatState.lastId = 0;
+    chatState.banned = !!conv.banned;
+    chatState.media = null;
+    $("#chatPreview").classList.remove("show");
+    $("#chatFileInput").value = "";
+    $("#chatUserName").textContent = conv.name;
+    $("#chatUserMeta").textContent = "Usuário #" + conv.userId + (conv.banned ? " · banido do chat" : "");
+    $("#chatActions").style.display = "flex";
+    $("#chatComposer").style.display = "block";
+    $("#chatBanBtn").textContent = conv.banned ? "Desbanir" : "Banir";
+    $("#chatMsgs").innerHTML = "";
+    $("#sec-chat").classList.add("chat-open");
+    await loadChatMessages();
+    loadChatConversations();
+    stopChatPolling();
+    chatState.timer = setInterval(() => {
+      if (state.section === "chat" && chatState.conv) loadChatMessages().catch(() => {});
+    }, 4000);
+  }
+
+  function addChatMessage(m) {
+    if (m.id <= chatState.lastId) return;
+    chatState.lastId = m.id;
+    const el = document.createElement("div");
+    el.className = "cmsg " + (m.senderType === "admin" ? "me" : "them");
+    const b = document.createElement("div");
+    b.className = "b";
+    if (m.mediaUrl) {
+      const img = document.createElement("img");
+      img.src = m.mediaUrl;
+      img.alt = "Mídia";
+      img.loading = "lazy";
+      img.addEventListener("click", () => window.open(m.mediaUrl, "_blank"));
+      b.appendChild(img);
+    }
+    if (m.body) b.appendChild(document.createTextNode(m.body));
+    const t = document.createElement("span");
+    t.className = "t";
+    t.textContent = dt(m.createdAt);
+    b.appendChild(t);
+    el.appendChild(b);
+    $("#chatMsgs").appendChild(el);
+  }
+
+  async function loadChatMessages(scroll) {
+    if (!chatState.conv) return;
+    const r = await api("/admin/chat/messages?conversationId=" + chatState.conv.id + "&after=" + chatState.lastId);
+    (r.items || []).forEach(addChatMessage);
+    if (scroll) $("#chatMsgs").scrollTop = $("#chatMsgs").scrollHeight;
+  }
+
+  async function sendChat() {
+    if (!chatState.conv) return;
+    const text = $("#chatInput").value.trim();
+    if (!text && !chatState.media) return;
+    const media = chatState.media;
+    try {
+      let mediaUrl = null, mediaType = null;
+      if (media) {
+        const up = await post("/admin/chat/upload", { dataUrl: media.dataUrl, filename: media.name });
+        if (!up.ok) throw new Error(up.message || "Falha no upload");
+        mediaUrl = up.url;
+        mediaType = up.mediaType;
+      }
+      await post("/admin/chat/send", { conversationId: chatState.conv.id, body: text, mediaUrl, mediaType });
+      $("#chatInput").value = "";
+      chatState.media = null;
+      $("#chatPreview").classList.remove("show");
+      $("#chatFileInput").value = "";
+      await loadChatMessages(true);
+      loadChatConversations();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  }
+
+  $("#chatSendBtn").addEventListener("click", sendChat);
+  $("#chatInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); sendChat(); }
+  });
+  $("#chatEmojiBtn").addEventListener("click", () => $("#chatEmojis").classList.toggle("show"));
+  $("#chatAttachBtn").addEventListener("click", () => $("#chatFileInput").click());
+  $("#chatFileInput").addEventListener("change", (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    if (f.size > 4 * 1024 * 1024) { toast("Imagem maior que 4 MB", true); ev.target.value = ""; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      chatState.media = { dataUrl: reader.result, name: f.name };
+      $("#chatPreviewImg").src = reader.result;
+      $("#chatPreviewName").textContent = f.name;
+      $("#chatPreview").classList.add("show");
+    };
+    reader.readAsDataURL(f);
+  });
+  $("#chatPreviewRemove").addEventListener("click", () => {
+    chatState.media = null;
+    $("#chatPreview").classList.remove("show");
+    $("#chatFileInput").value = "";
+  });
+  $("#chatBack").addEventListener("click", () => {
+    $("#sec-chat").classList.remove("chat-open");
+    stopChatPolling();
+  });
+  $("#chatRefresh").addEventListener("click", () => loadChatConversations());
+  $("#chatBanBtn").addEventListener("click", async () => {
+    if (!chatState.conv) return;
+    try {
+      if (chatState.banned) {
+        await post("/admin/chat/unban", { userId: chatState.conv.userId });
+        chatState.banned = false;
+        toast("Usuário desbanido");
+      } else {
+        const reason = prompt("Motivo do banimento (opcional):");
+        if (reason === null) return;
+        await post("/admin/chat/ban", { userId: chatState.conv.userId, reason });
+        chatState.banned = true;
+        toast("Usuário banido do chat");
+      }
+      chatState.conv.banned = chatState.banned;
+      $("#chatBanBtn").textContent = chatState.banned ? "Desbanir" : "Banir";
+      $("#chatUserMeta").textContent = "Usuário #" + chatState.conv.userId + (chatState.banned ? " · banido do chat" : "");
+      loadChatConversations();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  });
+  $("#chatDeleteBtn").addEventListener("click", async () => {
+    if (!chatState.conv) return;
+    if (!confirm("Excluir esta conversa e todas as mensagens? Não tem como desfazer.")) return;
+    try {
+      await post("/admin/chat/delete", { conversationId: chatState.conv.id });
+      toast("Conversa excluída");
+      chatState.conv = null;
+      stopChatPolling();
+      $("#sec-chat").classList.remove("chat-open");
+      $("#chatUserName").textContent = "Selecione uma conversa";
+      $("#chatUserMeta").textContent = "";
+      $("#chatMsgs").innerHTML = '<div class="empty">Escolha uma conversa à esquerda.</div>';
+      $("#chatComposer").style.display = "none";
+      $("#chatActions").style.display = "none";
+      loadChatConversations();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  });
 
   /* ---------- boot ---------- */
   (async function boot() {

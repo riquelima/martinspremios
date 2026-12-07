@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2b7fff" />
+<title>Chat · Banca Diamante</title>
+<link rel="icon" type="image/png" href="/assets/brand/logo.png" />
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
+<style>
+  @font-face {
+    font-family: "AppSans";
+    src: url("/_next/static/media/07454f8ad8aaac57-s.p.2kjei9psvcorz.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --brand: #2b7fff;
+    --brand-hover: #155dfc;
+    --brand-click: #1447e6;
+    --brand-soft: #dbeafe;
+    --brand-soft-2: #eff6ff;
+    --text: #333333;
+    --text-2: #808080;
+    --bg: #f2f2f2;
+    --surface: #ffffff;
+    --stroke: #e5e5e5;
+    --success: #00a63e;
+    --error: #f20d0d;
+    --font: "AppSans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .chat-header {
+    flex: none;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(10px + var(--safe-top)) 14px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--stroke);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+  }
+  .back-btn {
+    width: 38px; height: 38px; flex: none;
+    display: grid; place-items: center;
+    border: none; background: none; border-radius: 10px;
+    color: var(--text);
+  }
+  .back-btn:active { background: var(--bg); }
+  .support-avatar {
+    width: 38px; height: 38px; flex: none;
+    border-radius: 12px; overflow: hidden;
+    background: var(--brand-soft-2);
+    border: 1px solid var(--brand-soft);
+    display: grid; place-items: center;
+  }
+  .support-avatar img { width: 100%; height: 100%; object-fit: contain; }
+  .chat-title { min-width: 0; }
+  .chat-title b { display: block; font-size: 15px; line-height: 1.15; }
+  .chat-title span { display: flex; align-items: center; gap: 5px; color: var(--text-2); font-size: 12px; }
+  .dot-online { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
+
+  .messages {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 16px 14px 8px;
+    display: flex; flex-direction: column; gap: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .day { align-self: center; font-size: 11px; color: var(--text-2); background: rgba(0,0,0,0.05); padding: 3px 10px; border-radius: 999px; margin: 6px 0; }
+  .welcome {
+    text-align: center; color: var(--text-2); font-size: 13px;
+    padding: 18px 12px; line-height: 1.5;
+  }
+  .welcome b { color: var(--text); }
+
+  .msg { display: flex; max-width: 82%; }
+  .msg.mine { align-self: flex-end; }
+  .msg.theirs { align-self: flex-start; }
+  .bubble {
+    padding: 9px 12px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  }
+  .msg.mine .bubble { background: var(--brand); color: #fff; border-bottom-right-radius: 5px; }
+  .msg.theirs .bubble { background: var(--surface); border: 1px solid var(--stroke); border-bottom-left-radius: 5px; }
+  .bubble img { display: block; max-width: 100%; border-radius: 10px; margin-bottom: 5px; max-height: 280px; object-fit: cover; }
+  .bubble .time { display: block; font-size: 10px; opacity: 0.65; text-align: right; margin-top: 3px; }
+  .msg.mine .bubble .time { color: rgba(255,255,255,0.85); }
+
+  .ban-banner {
+    display: none;
+    margin: 0 14px 8px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fee2e2; color: #991b1b;
+    font-size: 13px; font-weight: 600;
+    border: 1px solid #fecaca;
+  }
+  .ban-banner.show { display: block; }
+
+  .composer {
+    flex: none;
+    background: var(--surface);
+    border-top: 1px solid var(--stroke);
+    padding: 8px 10px calc(8px + var(--safe-bottom));
+  }
+  .preview {
+    display: none; align-items: center; gap: 10px;
+    padding: 6px 6px 10px;
+  }
+  .preview.show { display: flex; }
+  .preview img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--stroke); }
+  .preview .p-name { font-size: 12px; color: var(--text-2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview .p-x { width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--bg); font-size: 15px; }
+
+  .input-row { display: flex; align-items: flex-end; gap: 6px; }
+  .icon-btn {
+    width: 40px; height: 40px; flex: none;
+    border: none; background: none; border-radius: 50%;
+    display: grid; place-items: center;
+    color: var(--text-2);
+  }
+  .icon-btn:active { background: var(--bg); }
+  .icon-btn:disabled { opacity: 0.4; }
+  .input-wrap {
+    flex: 1 1 auto;
+    background: var(--bg);
+    border-radius: 20px;
+    padding: 4px 6px 4px 14px;
+    display: flex; align-items: flex-end;
+    border: 1px solid transparent;
+  }
+  .input-wrap:focus-within { border-color: var(--brand-soft); background: var(--surface); box-shadow: 0 0 0 3px var(--brand-soft-2); }
+  textarea#msgInput {
+    flex: 1;
+    border: none; outline: none; background: none;
+    resize: none;
+    font: inherit; font-size: 15px; line-height: 1.35;
+    padding: 8px 0;
+    max-height: 110px;
+    color: var(--text);
+  }
+  .send-btn {
+    width: 40px; height: 40px; flex: none;
+    border: none; border-radius: 50%;
+    background: var(--brand); color: #fff;
+    display: grid; place-items: center;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .send-btn:disabled { background: #c7d7f5; }
+  .send-btn:active { background: var(--brand-click); }
+
+  .emoji-panel {
+    display: none;
+    padding: 8px 4px 6px;
+    max-height: 180px; overflow-y: auto;
+    grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+    gap: 2px;
+  }
+  .emoji-panel.show { display: grid; }
+  .emoji-panel button {
+    border: none; background: none; font-size: 23px;
+    height: 40px; border-radius: 8px;
+  }
+  .emoji-panel button:active { background: var(--bg); }
+
+  .login-required { margin: auto; text-align: center; padding: 30px; }
+  .login-required a { color: var(--brand); font-weight: 700; }
+
+  .powered { text-align: center; font-size: 10px; color: #b3b3b3; padding: 2px 0 0; }
+</style>
+</head>
+<body>
+
+<header class="chat-header">
+  <button class="back-btn" id="backBtn" aria-label="Voltar">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div class="support-avatar"><img src="/assets/brand/logo.png" alt="Banca Diamante" /></div>
+  <div class="chat-title">
+    <b>Suporte Banca Diamante</b>
+    <span><i class="dot-online"></i> Atendimento online</span>
+  </div>
+</header>
+
+<div class="messages" id="messages">
+  <div class="welcome" id="welcome">
+    <b>Bem-vindo ao chat de suporte.</b><br />
+    Envie sua dúvida, aposta ou problema. Você também pode mandar imagens e emojis.
+  </div>
+</div>
+
+<div class="ban-banner" id="banBanner">Você foi banido do chat. Fale com o suporte por outro canal.</div>
+
+<div class="composer">
+  <div class="preview" id="preview">
+    <img id="previewImg" alt="Prévia" />
+    <span class="p-name" id="previewName"></span>
+    <button class="p-x" id="previewRemove" aria-label="Remover">×</button>
+  </div>
+  <div class="emoji-panel" id="emojiPanel"></div>
+  <div class="input-row">
+    <button class="icon-btn" id="emojiBtn" aria-label="Emojis" disabled>
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><line x1="9" y1="9.5" x2="9.01" y2="9.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5"/></svg>
+    </button>
+    <button class="icon-btn" id="attachBtn" aria-label="Enviar mídia" disabled>
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>
+    </button>
+    <div class="input-wrap">
+      <textarea id="msgInput" rows="1" placeholder="Escreva sua mensagem..." maxlength="4000" disabled></textarea>
+    </div>
+    <button class="send-btn" id="sendBtn" aria-label="Enviar" disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+    </button>
+  </div>
+  <div class="powered">Banca Diamante · suporte</div>
+</div>
+
+<input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+
+<script>
+(function () {
+  "use strict";
+  const API = "/api/gateway";
+  const $ = (s) => document.querySelector(s);
+  const emojis = "😀 😁 😂 🤣 😊 😍 🥰 😘 😎 🤔 😅 😢 😭 😡 🙏 👍 👎 👏 🙌 💪 ❤️ 🔥 ✨ 🎰 🍀 💎 🏆 💰 😱 🤯 🥳 🤑 👀 🤝 ✅ ❌ ⚠️ 📌".split(" ");
+  let lastId = 0, banned = false, pendingMedia = null, pollTimer = null, booted = false;
+
+  const authRedirect = () => { location.href = "/login?redirect=/chat"; };
+
+  async function api(path, opts) {
+    const res = await fetch(API + path, Object.assign({ credentials: "same-origin", headers: { "Content-Type": "application/json" } }, opts || {}));
+    let body = null;
+    try { body = await res.json(); } catch (e) {}
+    if (res.status === 401) { authRedirect(); throw new Error("Não autenticado"); }
+    if (!res.ok) throw new Error((body && body.message) || ("HTTP " + res.status));
+    return body || {};
+  }
+  const post = (p, d) => api(p, { method: "POST", body: JSON.stringify(d || {}) });
+
+  function setEnabled(on) {
+    $("#msgInput").disabled = !on;
+    $("#sendBtn").disabled = !on;
+    $("#emojiBtn").disabled = !on;
+    $("#attachBtn").disabled = !on;
+  }
+
+  function fmtTime(v) {
+    return new Date(v).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function addMessage(m, scroll = true) {
+    if (m.id <= lastId) return;
+    lastId = m.id;
+    const el = document.createElement("div");
+    el.className = "msg " + (m.senderType === "user" ? "mine" : "theirs");
+    const b = document.createElement("div");
+    b.className = "bubble";
+    if (m.mediaUrl) {
+      const img = document.createElement("img");
+      img.src = m.mediaUrl;
+      img.alt = "Mídia enviada";
+      img.loading = "lazy";
+      img.addEventListener("click", () => window.open(m.mediaUrl, "_blank"));
+      b.appendChild(img);
+    }
+    if (m.body) {
+      const t = document.createElement("span");
+      t.textContent = m.body;
+      b.appendChild(t);
+    }
+    const time = document.createElement("span");
+    time.className = "time";
+    time.textContent = fmtTime(m.createdAt);
+    b.appendChild(time);
+    el.appendChild(b);
+    $("#messages").appendChild(el);
+    if (scroll) $("#messages").scrollTop = $("#messages").scrollHeight;
+  }
+
+  async function loadMessages() {
+    const r = await api("/chat/messages?after=" + lastId);
+    banned = !!r.banned;
+    $("#banBanner").classList.toggle("show", banned);
+    setEnabled(!banned);
+    (r.items || []).forEach((m) => addMessage(m));
+    if (!booted) {
+      booted = true;
+      $("#messages").scrollTop = $("#messages").scrollHeight;
+    }
+  }
+
+  async function send() {
+    const text = $("#msgInput").value.trim();
+    if (!text && !pendingMedia) return;
+    const media = pendingMedia;
+    setEnabled(false);
+    try {
+      let mediaUrl = null, mediaType = null;
+      if (media) {
+        const up = await post("/chat/upload", { dataUrl: media.dataUrl, filename: media.name });
+        if (!up.ok) throw new Error(up.message || "Falha no upload");
+        mediaUrl = up.url; mediaType = up.mediaType;
+      }
+      await post("/chat/send", { body: text, mediaUrl, mediaType });
+      $("#msgInput").value = "";
+      $("#msgInput").style.height = "auto";
+      clearPreview();
+      await loadMessages();
+      $("#messages").scrollTop = $("#messages").scrollHeight;
+    } catch (e) {
+      alert(e.message || "Erro ao enviar");
+    } finally {
+      setEnabled(!banned);
+    }
+  }
+
+  function clearPreview() {
+    pendingMedia = null;
+    $("#preview").classList.remove("show");
+    $("#previewImg").removeAttribute("src");
+    $("#fileInput").value = "";
+  }
+
+  /* emojis */
+  const panel = $("#emojiPanel");
+  emojis.forEach((e) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = e;
+    b.addEventListener("click", () => {
+      const i = $("#msgInput");
+      const start = i.selectionStart ?? i.value.length;
+      i.value = i.value.slice(0, start) + e + i.value.slice(i.selectionEnd ?? start);
+      i.focus();
+      i.selectionStart = i.selectionEnd = start + e.length;
+    });
+    panel.appendChild(b);
+  });
+  $("#emojiBtn").addEventListener("click", () => panel.classList.toggle("show"));
+
+  /* mídia */
+  $("#attachBtn").addEventListener("click", () => $("#fileInput").click());
+  $("#fileInput").addEventListener("change", (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    if (f.size > 4 * 1024 * 1024) { alert("Imagem maior que 4 MB"); ev.target.value = ""; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingMedia = { dataUrl: reader.result, name: f.name };
+      $("#previewImg").src = reader.result;
+      $("#previewName").textContent = f.name;
+      $("#preview").classList.add("show");
+    };
+    reader.readAsDataURL(f);
+  });
+  $("#previewRemove").addEventListener("click", clearPreview);
+
+  /* envio */
+  $("#sendBtn").addEventListener("click", send);
+  $("#msgInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  $("#msgInput").addEventListener("input", (e) => {
+    const t = e.target;
+    t.style.height = "auto";
+    t.style.height = Math.min(t.scrollHeight, 110) + "px";
+  });
+  $("#backBtn").addEventListener("click", () => { location.href = "/"; });
+
+  (async function boot() {
+    try {
+      const r = await api("/chat/start");
+      if (r.user && r.user.name) {
+        document.querySelector(".chat-title b").textContent = "Suporte " + r.user.name.split(" ")[0];
+      }
+      await loadMessages();
+      pollTimer = setInterval(() => loadMessages().catch(() => {}), 3000);
+    } catch (e) {
+      if (!/autenticado/i.test(e.message)) {
+        $("#messages").innerHTML = '<div class="login-required">Não foi possível abrir o chat.<br /><a href="/login?redirect=/chat">Entrar</a></div>';
+      }
+    }
+  })();
+})();
+</script>
+</body>
+</html>

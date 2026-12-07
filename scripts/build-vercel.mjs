@@ -130,10 +130,15 @@ function main() {
     }
   }
 
-  // 5. Copy the admin panel into the server data bundle (served by api/page.mjs at /admin)
+  // 5. Copy the admin panel and the chat page into the server data bundle
   const adminSrc = path.join(ROOT, "admin", "admin.html");
   if (fs.existsSync(adminSrc)) {
     copyFileEnsuringDir(adminSrc, path.join(VERCEL_SERVER_DATA, "_admin.html"));
+    serverCount++;
+  }
+  const chatSrc = path.join(ROOT, "chat", "chat.html");
+  if (fs.existsSync(chatSrc)) {
+    copyFileEnsuringDir(chatSrc, path.join(VERCEL_SERVER_DATA, "_chat.html"));
     serverCount++;
   }
 

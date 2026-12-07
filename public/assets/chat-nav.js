@@ -1,0 +1,73 @@
+/* Adiciona o item "Chat" centralizado na barra de navegação do app. */
+(function () {
+  "use strict";
+  if (window.__chatNavInstalled) return;
+  window.__chatNavInstalled = true;
+
+  var CHAT_ICON =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true">' +
+    '<path d="M216,48H40A16,16,0,0,0,24,64V224a15.88,15.88,0,0,0,9.68,14.66A16.14,16.14,0,0,0,40,240a15.88,15.88,0,0,0,10.36-3.84l.1-.09L80,208h136a16,16,0,0,0,16-16V64A16,16,0,0,0,216,48ZM216,192H76.53L40,223.31V64H216Z"></path></svg>';
+
+  function findNav() {
+    return document.querySelector("nav[aria-label='Navegação principal']") || document.querySelector("nav");
+  }
+
+  function inject() {
+    var nav = findNav();
+    if (!nav) return;
+    if (nav.querySelector('a[href="/chat"]')) return;
+
+    var items = Array.prototype.filter.call(nav.children, function (el) {
+      return el.tagName === "A" || el.tagName === "BUTTON";
+    });
+    if (items.length < 3) return;
+
+    var ref = items[0];
+    var chat = ref.cloneNode(true);
+    chat.setAttribute("href", "/chat");
+    chat.setAttribute("aria-label", "Chat");
+    chat.removeAttribute("aria-current");
+    chat.removeAttribute("data-chat-injected");
+
+    // remove indicador de ativo e classes de seleção
+    chat.querySelectorAll(".activeIndicator, [class*='activeIndicator']").forEach(function (n) { n.remove(); });
+    Array.prototype.forEach.call(chat.querySelectorAll("*"), function (n) {
+      Array.prototype.slice.call(n.classList).forEach(function (c) {
+        if (/selected|active/i.test(c) && !/menuButton/i.test(c)) n.classList.remove(c);
+      });
+    });
+
+    // ícone
+    var svg = chat.querySelector("svg");
+    if (svg) svg.outerHTML = CHAT_ICON;
+
+    // rótulo
+    var label = chat.querySelector("[class*='menuLabel']");
+    if (label) {
+      label.textContent = "Chat";
+      label.removeAttribute("aria-hidden");
+      label.style.opacity = "";
+      label.style.height = "";
+    } else {
+      Array.prototype.forEach.call(chat.querySelectorAll("span"), function (n) { n.textContent = ""; });
+      var span = document.createElement("span");
+      span.textContent = "Chat";
+      chat.appendChild(span);
+    }
+
+    var middle = Math.floor(items.length / 2);
+    nav.insertBefore(chat, items[middle]);
+  }
+
+  function start() {
+    inject();
+    var obs = new MutationObserver(function () { inject(); });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();

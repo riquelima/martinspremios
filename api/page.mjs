@@ -4,6 +4,7 @@ import {
   absolutizeBrandUrl,
   applyBrandLogo,
   contentTypeFor,
+  isAppRoute,
   parseCookies,
   resolveNextDataFile,
   resolvePageFile,
@@ -135,6 +136,18 @@ export default async function handler(req, res) {
     }
   }
 
+  if (reqPath === "/chat" || reqPath === "/chat/") {
+    const bundledChat = path.join(DATA_DIR, "_chat.html");
+    const chatPage = fs.existsSync(bundledChat)
+      ? bundledChat
+      : path.join(ROOT, "chat", "chat.html");
+    if (fs.existsSync(chatPage)) {
+      return send(res, 200, fs.readFileSync(chatPage), "text/html; charset=utf-8", {
+        "Cache-Control": "no-store",
+      });
+    }
+  }
+
   const authed = await isAuthenticated(req);
 
   if (reqPath.startsWith("/_next/data/")) {
@@ -160,7 +173,14 @@ export default async function handler(req, res) {
       rewriteHtml(fs.readFileSync(pageFile, "utf8"), isMirrored),
       origin
     );
-    return send(res, 200, html, "text/html; charset=utf-8", {
+    const withChatNav =
+      isAppRoute(reqPath) && !reqPath.startsWith("/admin") && !reqPath.startsWith("/chat")
+        ? html.replace(
+            /<\/body>/i,
+            '<script defer src="/assets/chat-nav.js"></script><script defer src="/assets/invite-whatsapp.js"></script><script defer src="/assets/app-mobile.js"></script><script defer src="/assets/live-balance.js"></script></body>'
+          )
+        : html;
+    return send(res, 200, withChatNav, "text/html; charset=utf-8", {
       "Cache-Control": "no-store",
     });
   }
