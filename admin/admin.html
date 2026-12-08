@@ -412,6 +412,7 @@
           <button class="nav-item" data-section="tickets"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7zm6 0v10h2V7H9z"/></svg></span> Apostas</button>
           <button class="nav-item" data-section="transactions"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v3H4zm0 5.5h16v3H4zM4 16h16v3H4z"/></svg></span> Transações</button>
           <button class="nav-item" data-section="chat"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2z"/></svg></span> Chat</button>
+          <button class="nav-item" data-section="push"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6v3.6L4 15v1h16v-1l-2-3.4V8a6 6 0 0 0-6-6zm0 20a3 3 0 0 0 3-3H9a3 3 0 0 0 3 3z"/></svg></span> Avisos</button>
         </div>
       </nav>
       <div class="spacer"></div>
@@ -541,6 +542,24 @@
           </div>
         </div>
       </section>
+    <!-- PUSH -->
+    <section class="section" id="sec-push">
+        <div class="panel">
+          <div class="panel-head"><h3>Enviar notificação</h3><span class="muted" id="pushSubsCount"></span></div>
+          <div class="panel-body pad">
+            <div class="field"><label for="pushTitle">Título</label><input class="search" id="pushTitle" maxlength="80" placeholder="Ex.: Bônus de 20% hoje!" /></div>
+            <div class="field"><label for="pushBody">Mensagem</label><textarea class="search" id="pushBody" rows="3" maxlength="240" placeholder="Escreva a mensagem..."></textarea></div>
+            <div class="field"><label for="pushUrl">Link ao tocar</label><input class="search" id="pushUrl" value="/" /></div>
+            <button class="btn btn-primary" id="pushSend">Enviar para todos os usuários</button>
+            <div class="muted" id="pushResult" style="margin-top:10px"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Histórico de envios</h3></div>
+          <div class="table-wrap" id="pushHistory"></div>
+        </div>
+    </section>
+
     </main>
   </div>
 
@@ -641,7 +660,7 @@
   });
 
   /* ---------- navigation ---------- */
-  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"], chat: ["Chat", "Chat da comunidade"] };
+  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"], chat: ["Chat", "Chat da comunidade"], push: ["Notificações", "Avisos push para todos os usuários"] };
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
@@ -668,6 +687,7 @@
     if (sec === "tickets") loadTickets();
     if (sec === "transactions") loadTransactions();
     if (sec === "chat") loadChatConversations();
+    if (sec === "push") loadPushSection();
   }
 
   /* ---------- overview ---------- */
@@ -1111,6 +1131,55 @@
       loadChatConversations();
     } catch (e) {
       toast(e.message, true);
+    }
+  });
+
+  /* ---------- push ---------- */
+  async function loadPushSection() {
+    try {
+      const subs = await api("/admin/push/subscriptions");
+      $("#pushSubsCount").textContent = (subs.items || []).length + " dispositivo(s) inscrito(s)";
+    } catch (e) {
+      $("#pushSubsCount").textContent = "";
+    }
+    try {
+      const h = await api("/admin/push/history");
+      const items = h.items || [];
+      $("#pushHistory").innerHTML = items.length
+        ? '<table><thead><tr><th>Data</th><th>Título</th><th class="num">Total</th><th class="num">Enviadas</th><th class="num">Falhas</th></tr></thead><tbody>' +
+          items.map((i) => "<tr><td class=\"muted\">" + dt(i.createdAt) + "</td><td>" + esc(i.title) + "</td><td class=\"num\">" + i.total + "</td><td class=\"num\">" + i.sent + "</td><td class=\"num\">" + i.failed + "</td></tr>").join("") +
+          "</tbody></table>"
+        : '<div class="empty">Nenhum envio ainda</div>';
+    } catch (e) {
+      toast(e.message, true);
+    }
+  }
+
+  $("#pushSend").addEventListener("click", async () => {
+    const title = $("#pushTitle").value.trim();
+    if (!title) return toast("Informe o título da notificação", true);
+    const btn = $("#pushSend");
+    btn.disabled = true;
+    $("#pushResult").textContent = "Enviando...";
+    try {
+      const r = await post("/admin/push/send", {
+        title,
+        body: $("#pushBody").value.trim(),
+        url: $("#pushUrl").value.trim() || "/",
+      });
+      $("#pushResult").textContent =
+        "Enviado para " + r.sent + " de " + r.total + " dispositivo(s). Falhas: " + r.failed + ".";
+      toast(r.total ? "Notificação enviada" : "Nenhum dispositivo inscrito");
+      if (r.total) {
+        $("#pushTitle").value = "";
+        $("#pushBody").value = "";
+      }
+      loadPushSection();
+    } catch (e) {
+      $("#pushResult").textContent = "";
+      toast(e.message, true);
+    } finally {
+      btn.disabled = false;
     }
   });
 

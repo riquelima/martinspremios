@@ -10,5 +10,8 @@
     "build": "node scripts/build-vercel.mjs",
     "start": "CLONE_DISABLE_DEVTOOL=1 node scripts/local-vercel-sim.mjs",
     "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "web-push": "^4.0.0"
   }
 }
