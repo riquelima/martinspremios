@@ -547,6 +547,10 @@
         <div class="panel">
           <div class="panel-head"><h3>Enviar notificação</h3><span class="muted" id="pushSubsCount"></span></div>
           <div class="panel-body pad">
+            <div class="row" style="margin-bottom:14px">
+              <button class="btn btn-soft btn-sm" id="pushEnable" type="button">Ativar notificações neste dispositivo</button>
+              <span class="muted" id="pushEnableStatus"></span>
+            </div>
             <div class="field"><label for="pushTitle">Título</label><input class="search" id="pushTitle" maxlength="80" placeholder="Ex.: Bônus de 20% hoje!" /></div>
             <div class="field"><label for="pushBody">Mensagem</label><textarea class="search" id="pushBody" rows="3" maxlength="240" placeholder="Escreva a mensagem..."></textarea></div>
             <div class="field"><label for="pushUrl">Link ao tocar</label><input class="search" id="pushUrl" value="/" /></div>
@@ -575,6 +579,7 @@
 </div>
 
 <script src="/assets/supabase-browser.js"></script>
+<script defer src="/assets/push-admin.js?v=1"></script>
 <script>
 (function () {
   "use strict";
