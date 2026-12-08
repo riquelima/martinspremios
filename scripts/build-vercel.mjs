@@ -141,6 +141,11 @@ function main() {
     copyFileEnsuringDir(chatSrc, path.join(VERCEL_SERVER_DATA, "_chat.html"));
     serverCount++;
   }
+  const swSrc = path.join(PUBLIC_DIR, "sw.js");
+  if (fs.existsSync(swSrc)) {
+    copyFileEnsuringDir(swSrc, path.join(VERCEL_SERVER_DATA, "sw.js"));
+    serverCount++;
+  }
 
   // 6. Write mirror manifest for O(1) lookup in api/page.mjs
   fs.writeFileSync(
