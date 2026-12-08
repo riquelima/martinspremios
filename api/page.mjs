@@ -6,6 +6,7 @@ import {
   applyBrandLogo,
   contentTypeFor,
   isAppRoute,
+  mergeNextData,
   parseCookies,
   resolveNextDataFile,
   resolvePageFile,
@@ -174,10 +175,20 @@ export default async function handler(req, res) {
     const rest = reqPath.slice("/_next/data/".length);
     const dataFile = resolveNextDataFile(rest, authed, DATA_DIR);
     if (dataFile) {
+      let text = fs.readFileSync(dataFile, "utf8");
+      const segs = rest.split("/").filter(Boolean);
+      if (segs.length > 1) {
+        const last = segs.slice(1).join("/").replace(/\.json$/, "");
+        const pagePath = last === "index" ? "/" : `/${last}`;
+        const htmlFile = resolvePageFile(pagePath, authed, DATA_DIR);
+        if (htmlFile) {
+          text = mergeNextData(text, fs.readFileSync(htmlFile, "utf8"));
+        }
+      }
       return send(
         res,
         200,
-        applyBrandLogo(fs.readFileSync(dataFile, "utf8")),
+        applyBrandLogo(text),
         "application/json; charset=utf-8",
         { "Cache-Control": "no-store" }
       );
