@@ -32,8 +32,13 @@
     );
   }
 
-  function addCamera(container, primary) {
-    if (!primary || container.querySelector(".bd-avatar-cam")) return;
+  function syncCamera(container, primary) {
+    var existing = container.querySelector(".bd-avatar-cam");
+    if (!primary || current) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
     container.style.position = "relative";
     var btn = document.createElement("button");
     btn.type = "button";
@@ -73,11 +78,29 @@
         c.style.position = "relative";
         c.style.overflow = "hidden";
         if (mono && mono.style.display !== "none") mono.style.display = "none";
+        if (idx === 0) {
+          c.style.cursor = "pointer";
+          c.setAttribute("role", "button");
+          c.setAttribute("aria-label", "Trocar foto de perfil");
+          if (!c.dataset.bdAvatarTap) {
+            c.dataset.bdAvatarTap = "1";
+            c.addEventListener("click", function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (input) input.click();
+            });
+          }
+        }
       } else {
         if (img) img.remove();
         if (mono && mono.style.display === "none") mono.style.display = "";
+        if (idx === 0) {
+          c.style.cursor = "";
+          c.removeAttribute("role");
+          c.removeAttribute("aria-label");
+        }
       }
-      addCamera(c, idx === 0);
+      syncCamera(c, idx === 0);
     });
   }
 
