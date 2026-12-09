@@ -237,6 +237,18 @@ export default async function handler(req, res) {
     }
   }
 
+  if (reqPath === "/splash" || reqPath === "/splash/") {
+    const bundledSplash = path.join(DATA_DIR, "_splash.html");
+    const splashPage = fs.existsSync(bundledSplash)
+      ? bundledSplash
+      : path.join(ROOT, "splash", "splash-banca-diamante.html");
+    if (fs.existsSync(splashPage)) {
+      return send(res, 200, fs.readFileSync(splashPage), "text/html; charset=utf-8", {
+        "Cache-Control": "no-store",
+      });
+    }
+  }
+
   const authed = await isAuthenticated(req);
 
   if (reqPath.startsWith("/_next/data/")) {
@@ -276,7 +288,7 @@ export default async function handler(req, res) {
       isAppRoute(reqPath) && !reqPath.startsWith("/admin") && !reqPath.startsWith("/chat")
         ? html.replace(
             /<\/body>/i,
-            '<script defer src="/assets/chat-nav.js?v=8"></script><script defer src="/assets/invite-whatsapp.js?v=3"></script><script defer src="/assets/app-mobile.js?v=6"></script><script defer src="/assets/live-balance.js?v=4"></script><script defer src="/assets/avatar.js?v=4"></script><script defer src="/assets/coming-soon.js?v=2"></script><script defer src="/assets/install-app.js?v=1"></script><script defer src="/assets/push.js?v=1"></script>' +
+            '<script defer src="/assets/chat-nav.js?v=8"></script><script defer src="/assets/invite-whatsapp.js?v=3"></script><script defer src="/assets/app-mobile.js?v=6"></script><script defer src="/assets/live-balance.js?v=4"></script><script defer src="/assets/avatar.js?v=4"></script><script defer src="/assets/coming-soon.js?v=2"></script><script defer src="/assets/install-app.js?v=1"></script><script defer src="/assets/push.js?v=1"></script><script defer src="/assets/prize-splash.js?v=1"></script>' +
               (reqPath.startsWith("/resultados") ? '<script defer src="/assets/caixa-results.js?v=1"></script>' : "") +
               "</body>"
           )

@@ -151,6 +151,11 @@ function main() {
     copyFileEnsuringDir(sportsSrc, path.join(VERCEL_SERVER_DATA, "_sports.html"));
     serverCount++;
   }
+  const splashSrc = path.join(ROOT, "splash", "splash-banca-diamante.html");
+  if (fs.existsSync(splashSrc)) {
+    copyFileEnsuringDir(splashSrc, path.join(VERCEL_SERVER_DATA, "_splash.html"));
+    serverCount++;
+  }
 
   // 6. Write mirror manifest for O(1) lookup in api/page.mjs
   fs.writeFileSync(
