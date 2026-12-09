@@ -13,6 +13,10 @@ console.log(`Data ${r.date} · ${r.draws} extração(ões) ao vivo · modo ${app
 if (!r.results.length) console.log("Nenhum bilhete aberto para liquidar.");
 let total = 0;
 for (const x of r.results) {
+  if (x.skipped) {
+    console.log(`#${x.ticketId} ${x.ticketNumber} → ${x.reason}`);
+    continue;
+  }
   total += x.prizeCents;
   console.log(`#${x.ticketId} ${x.ticketNumber} · ${x.extraction} · ${x.draw} ${new Date(x.extractionTime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} → ${brl(x.prizeCents)}`);
   if (x.applied) console.log("   ", JSON.stringify(x.applied));

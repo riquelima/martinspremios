@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { drawToPrizes, matchExtraction, parsePrizeRange, settleGuess, settleTicket } from "../lib/settle.mjs";
 
-const grupo = { gameId: 4, multiplier: 20, prizes: [{ label: "1 ao 5", multiplier: 4 }, { label: "1 ao 1", multiplier: 20 }] };
-const milhar = { gameId: 1, multiplier: 8000, prizes: [{ label: "1 ao 1", multiplier: 8000 }, { label: "1 ao 5", multiplier: 1600 }] };
+const grupo = { gameId: 4, multiplier: 20, prizes: [{ label: "1 ao 5", value: "1.5", multiplier: 4 }, { label: "1 ao 1", value: "1.1", multiplier: 20 }] };
+const milhar = { gameId: 1, multiplier: 8000, prizes: [{ label: "1 ao 1", value: "1.1", multiplier: 8000 }, { label: "1 ao 5", value: "1.5", multiplier: 1600 }] };
 const centena = { gameId: 2, multiplier: 820, prizes: [{ label: "1 ao 1", multiplier: 820 }, { label: "1 ao 5", multiplier: 164 }] };
 const dezena = { gameId: 3, multiplier: 82, prizes: [{ label: "1 ao 1", multiplier: 82 }, { label: "1 ao 5", multiplier: 16 }] };
 const milharInv = { gameId: 19, multiplier: 8000, prizes: [{ label: "1 ao 1", multiplier: 8000 }] };
@@ -20,6 +20,15 @@ test("parsePrizeRange", () => {
   assert.deepEqual(parsePrizeRange("1 ao 5"), [1, 5]);
   assert.deepEqual(parsePrizeRange("10 ao 10"), [10, 10]);
   assert.equal(parsePrizeRange("1 e 1/5"), null);
+  assert.deepEqual(parsePrizeRange("1.5"), [1, 5]);
+  assert.deepEqual(parsePrizeRange("2.10"), [2, 10]);
+  assert.equal(parsePrizeRange("1.15"), null);
+});
+
+test("aceita o código da faixa salvo no bilhete (1.1)", () => {
+  const r = settleGuess({ game: milhar, guess: "1269", prizeLabel: "1.1", prizes });
+  assert.equal(r.won, true);
+  assert.equal(r.multiplier, 8000);
 });
 
 test("grupo paga quando o animal está na faixa", () => {
