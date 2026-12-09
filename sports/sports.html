@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Esportes</title>
+<style>
+  @font-face {
+    font-family: "AppSans";
+    src: url("/_next/static/media/07454f8ad8aaac57-s.p.2kjei9psvcorz.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --brand: #2b7fff;
+    --brand-dark: #1447e6;
+    --text: #333;
+    --muted: #808080;
+    --bg: #f2f2f2;
+    --card: #fff;
+    --stroke: #e5e5e5;
+    --green: #00a63e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: "AppSans", -apple-system, sans-serif; color: var(--text); background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 5; background: #fff; padding: 12px 14px; border-bottom: 1px solid var(--stroke); display: flex; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 17px; }
+  .badge { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--brand-dark); background: #dbeafe; padding: 4px 8px; border-radius: 999px; }
+  .chips { display: flex; gap: 8px; padding: 12px 14px 4px; overflow-x: auto; }
+  .chip { border: 1px solid var(--stroke); background: #fff; color: var(--muted); font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 999px; white-space: nowrap; }
+  .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 16px 16px 8px; }
+  .match { background: var(--card); border: 1px solid var(--stroke); border-radius: 14px; margin: 0 14px 10px; padding: 12px 12px 10px; }
+  .league { font-size: 11px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .league .live { color: var(--green); font-weight: 800; }
+  .teams { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
+  .teams span:last-child { color: var(--muted); font-weight: 600; }
+  .time { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .odds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .odd { border: 1px solid var(--stroke); background: #fafcff; border-radius: 10px; padding: 9px 6px; text-align: center; font-weight: 800; font-size: 13px; color: var(--brand-dark); }
+  .odd small { display: block; color: var(--muted); font-weight: 600; font-size: 10px; margin-bottom: 2px; }
+  .odd.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .odd.on small { color: rgba(255,255,255,.85); }
+  .results .match { opacity: .95; }
+  .score { font-weight: 900; font-size: 15px; color: var(--text); }
+  .finished { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .slip { position: fixed; left: 12px; right: 12px; bottom: 12px; background: #101a2e; color: #fff; border-radius: 14px; padding: 12px 14px; display: none; align-items: center; justify-content: space-between; box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+  .slip.show { display: flex; }
+  .slip b { font-size: 13px; }
+  .slip span { font-size: 12px; color: #b9c6dc; display: block; }
+  .slip .cta { background: var(--brand); border: none; color: #fff; font-weight: 800; padding: 9px 14px; border-radius: 10px; font-size: 13px; }
+  .note { margin: 4px 16px 110px; font-size: 11px; color: #b3b3b3; text-align: center; line-height: 1.4; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Esportes</h1>
+  <span class="badge">SIMULAÇÃO</span>
+</header>
+
+<div class="chips" id="chips">
+  <button class="chip on">Futebol</button>
+  <button class="chip">Basquete</button>
+  <button class="chip">Tênis</button>
+  <button class="chip">eSports</button>
+</div>
+
+<div class="section-title">Ao vivo e próximos jogos</div>
+
+<div class="match">
+  <div class="league"><span class="live">● AO VIVO · 62'</span> · Brasileirão Série A</div>
+  <div class="teams"><span>Flamengo</span><span class="score">1 x 1</span><span>Palmeiras</span></div>
+  <div class="time">Maracanã · Hoje, 16:00</div>
+  <div class="odds">
+    <button class="odd" data-pick="Flamengo vence"><small>1</small>2.10</button>
+    <button class="odd" data-pick="Empate"><small>X</small>3.30</button>
+    <button class="odd" data-pick="Palmeiras vence"><small>2</small>3.05</button>
+  </div>
+</div>
+
+<div class="match">
+  <div class="league">Premier League</div>
+  <div class="teams"><span>Arsenal</span><span class="score">— x —</span><span>Liverpool</span></div>
+  <div class="time">Emirates Stadium · Amanhã, 13:30</div>
+  <div class="odds">
+    <button class="odd" data-pick="Arsenal vence"><small>1</small>2.45</button>
+    <button class="odd" data-pick="Empate"><small>X</small>3.20</button>
+    <button class="odd" data-pick="Liverpool vence"><small>2</small>2.80</button>
+  </div>
+</div>
+
+<div class="match">
+  <div class="league">La Liga</div>
+  <div class="teams"><span>Real Madrid</span><span class="score">— x —</span><span>Barcelona</span></div>
+  <div class="time">Santiago Bernabéu · Amanhã, 17:00</div>
+  <div class="odds">
+    <button class="odd" data-pick="Real Madrid vence"><small>1</small>2.20</button>
+    <button class="odd" data-pick="Empate"><small>X</small>3.50</button>
+    <button class="odd" data-pick="Barcelona vence"><small>2</small>2.95</button>
+  </div>
+</div>
+
+<div class="section-title results">Resultados</div>
+
+<div class="match results">
+  <div class="league">Brasileirão · ontem <span class="finished">Encerrado</span></div>
+  <div class="teams"><span>São Paulo</span><span class="score">2 x 0</span><span>Corinthians</span></div>
+</div>
+<div class="match results">
+  <div class="league">Premier League · ontem <span class="finished">Encerrado</span></div>
+  <div class="teams"><span>Manchester City</span><span class="score">3 x 2</span><span>Chelsea</span></div>
+</div>
+
+<div class="note">Tela de demonstração. A integração real do sportsbook (Betby) entra quando as credenciais forem configuradas.</div>
+
+<div class="slip" id="slip">
+  <div>
+    <b id="slipPick">—</b>
+    <span id="slipOdd">Odd 0.00 · simulação</span>
+  </div>
+  <button class="cta" id="slipClear">Limpar</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var params = new URLSearchParams(location.search);
+  var token = params.get("token") || "";
+
+  // protocolo do iframe: avisa que a tela carregou
+  try {
+    parent.postMessage({ eventType: "APP_READY" }, "*");
+  } catch (e) {}
+
+  var chips = document.querySelectorAll("#chips .chip");
+  chips.forEach(function (c) {
+    c.addEventListener("click", function () {
+      chips.forEach(function (x) { x.classList.remove("on"); });
+      c.classList.add("on");
+    });
+  });
+
+  var slip = document.getElementById("slip");
+  var slipPick = document.getElementById("slipPick");
+  var slipOdd = document.getElementById("slipOdd");
+  document.querySelectorAll(".odd").forEach(function (o) {
+    o.addEventListener("click", function () {
+      document.querySelectorAll(".odd").forEach(function (x) { x.classList.remove("on"); });
+      o.classList.add("on");
+      slipPick.textContent = o.dataset.pick;
+      var lbl = o.querySelector("small");
+      var val = lbl ? o.textContent.replace(lbl.textContent, "").trim() : o.textContent.trim();
+      slipOdd.textContent = "Odd " + val + " · simulação";
+      slip.classList.add("show");
+    });
+  });
+  document.getElementById("slipClear").addEventListener("click", function () {
+    document.querySelectorAll(".odd").forEach(function (x) { x.classList.remove("on"); });
+    slip.classList.remove("show");
+  });
+
+  window.addEventListener("message", function (ev) {
+    // o app pode enviar tema/saldo; a simulação ignora
+  });
+})();
+</script>
+</body>
+</html>

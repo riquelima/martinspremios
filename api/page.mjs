@@ -102,6 +102,41 @@ function send(res, status, body, contentType, extraHeaders = {}) {  const buf = 
   }
 }
 
+function pageOrigin(req) {
+  const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() || (process.env.VERCEL ? "https" : "http");
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+  return host ? `${proto}://${host}` : "";
+}
+
+function replaceNextData(html, mutate) {
+  const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+  if (!m) return html;
+  try {
+    const data = JSON.parse(m[1]);
+    if (!mutate(data)) return html;
+    const json = JSON.stringify(data).replace(/<\/script/gi, "<\\/script");
+    return html.replace(m[0], `<script id="__NEXT_DATA__" type="application/json">${json}</script>`);
+  } catch {
+    return html;
+  }
+}
+
+function patchSportsData(html, req) {
+  // Com o Betby contratado (BETBY_BRAND_ID definido), usa a integração real.
+  if (process.env.BETBY_BRAND_ID) return html;
+  const origin = pageOrigin(req);
+  return replaceNextData(html, (data) => {
+    const pp = data && data.props && data.props.pageProps;
+    if (!pp) return false;
+    pp.provider = "mock";
+    pp.betbyIntegration = null;
+    pp.origin = origin;
+    pp.sportsbookOrigin = origin;
+    pp.token = `mock-${Date.now()}`;
+    return true;
+  });
+}
+
 async function patchWithdrawData(html, req) {
   const cookies = parseCookies(req.headers.cookie || "");
   if (!cookies.mp_session) return html;
@@ -169,6 +204,18 @@ export default async function handler(req, res) {
     }
   }
 
+  if (reqPath === "/sport" || reqPath === "/sport/") {
+    const bundledSports = path.join(DATA_DIR, "_sports.html");
+    const sportsPage = fs.existsSync(bundledSports)
+      ? bundledSports
+      : path.join(ROOT, "sports", "sports.html");
+    if (fs.existsSync(sportsPage)) {
+      return send(res, 200, fs.readFileSync(sportsPage), "text/html; charset=utf-8", {
+        "Cache-Control": "no-store",
+      });
+    }
+  }
+
   const authed = await isAuthenticated(req);
 
   if (reqPath.startsWith("/_next/data/")) {
@@ -211,10 +258,12 @@ export default async function handler(req, res) {
             '<script defer src="/assets/chat-nav.js?v=8"></script><script defer src="/assets/invite-whatsapp.js?v=3"></script><script defer src="/assets/app-mobile.js?v=6"></script><script defer src="/assets/live-balance.js?v=4"></script><script defer src="/assets/avatar.js?v=4"></script><script defer src="/assets/coming-soon.js?v=1"></script><script defer src="/assets/install-app.js?v=1"></script><script defer src="/assets/push.js?v=1"></script></body>'
           )
         : html;
-    const finalHtml =
-      reqPath === "/saque" || reqPath === "/saque/"
-        ? await patchWithdrawData(withChatNav, req)
-        : withChatNav;
+    let finalHtml = withChatNav;
+    if (reqPath === "/saque" || reqPath === "/saque/") {
+      finalHtml = await patchWithdrawData(finalHtml, req);
+    } else if (reqPath === "/esportes" || reqPath.startsWith("/esportes/")) {
+      finalHtml = patchSportsData(finalHtml, req);
+    }
     return send(res, 200, finalHtml, "text/html; charset=utf-8", {
       "Cache-Control": "no-store",
     });

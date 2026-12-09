@@ -146,6 +146,11 @@ function main() {
     copyFileEnsuringDir(swSrc, path.join(VERCEL_SERVER_DATA, "sw.js"));
     serverCount++;
   }
+  const sportsSrc = path.join(ROOT, "sports", "sports.html");
+  if (fs.existsSync(sportsSrc)) {
+    copyFileEnsuringDir(sportsSrc, path.join(VERCEL_SERVER_DATA, "_sports.html"));
+    serverCount++;
+  }
 
   // 6. Write mirror manifest for O(1) lookup in api/page.mjs
   fs.writeFileSync(
