@@ -12,6 +12,7 @@ import {
   resolvePageFile,
   resolveSafeFile,
   rewriteHtml,
+  shiftDateCards,
   stripDevtoolGuard,
 } from "../lib/clone.mjs";
 
@@ -280,9 +281,8 @@ export default async function handler(req, res) {
     const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() || (process.env.VERCEL ? "https" : "http");
     const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
     const origin = host ? `${proto}://${host}` : "";
-    const html = absolutizeBrandUrl(
-      rewriteHtml(fs.readFileSync(pageFile, "utf8"), isMirrored),
-      origin
+    const html = shiftDateCards(
+      absolutizeBrandUrl(rewriteHtml(fs.readFileSync(pageFile, "utf8"), isMirrored), origin)
     );
     const withChatNav =
       isAppRoute(reqPath) && !reqPath.startsWith("/admin") && !reqPath.startsWith("/chat")
