@@ -121,6 +121,18 @@ function replaceNextData(html, mutate) {
   }
 }
 
+function patchBichoPage(html) {
+  const times = ["10:20", "12:20", "15:20", "19:20", "20:00", "21:20"];
+  return replaceNextData(html, (data) => {
+    const pp = data && data.props && data.props.pageProps;
+    if (!pp || !pp.extractions) return false;
+    pp.extractions = {
+      BAHIA: times.map((t, i) => ({ id: i + 1, title: `${t} PARATODOS` })),
+    };
+    return true;
+  });
+}
+
 function patchSportsData(html, req) {
   // Com o Betby contratado (BETBY_BRAND_ID definido), usa a integração real.
   if (process.env.BETBY_BRAND_ID) return html;
@@ -164,8 +176,17 @@ export default async function handler(req, res) {
     : url.pathname;
   const reqPath = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
 
-  if (reqPath === "/_health") {
-    return send(
+  // imagens do CDN comum (bichos etc.) vêm do espelho estático
+  if (reqPath.startsWith("/cdn/web/common/")) {
+    res.statusCode = 302;
+    res.setHeader("Location", "/mirror/image.boxnary.com" + reqPath.slice("/cdn".length));
+    res.setHeader("Content-Length", "0");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    res.end();
+    return;
+  }
+
+  if (reqPath === "/_health") {    return send(
       res,
       200,
       JSON.stringify({
@@ -265,6 +286,8 @@ export default async function handler(req, res) {
       finalHtml = await patchWithdrawData(finalHtml, req);
     } else if (reqPath === "/esportes" || reqPath.startsWith("/esportes/")) {
       finalHtml = patchSportsData(finalHtml, req);
+    } else if (reqPath === "/loterias/bichos-atrasados" || reqPath.startsWith("/loterias/bichos-atrasados/")) {
+      finalHtml = patchBichoPage(finalHtml);
     }
     return send(res, 200, finalHtml, "text/html; charset=utf-8", {
       "Cache-Control": "no-store",
