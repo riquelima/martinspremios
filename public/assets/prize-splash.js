@@ -1,54 +1,47 @@
-/* Splash de vitória: aparece quando o usuário tem um prêmio liquidado ainda não visto. */
+/* Splash de vitória: aparece no login enquanto o prêmio estiver dentro da janela
+   (7 dias) e o usuário ainda não tiver sacado o saldo. Uma vez por sessão. */
 (function () {
   "use strict";
   if (window.__bdPrizeSplash) return;
   window.__bdPrizeSplash = true;
   if (location.pathname.indexOf("/splash") === 0) return;
 
+  var SESSION_KEY = "bd:prize-splash";
+  try {
+    if (sessionStorage.getItem(SESSION_KEY) === "1") return;
+  } catch (e) {}
+
+  var overlay = null;
+
+  function close() {
+    if (!overlay) return;
+    var el = overlay;
+    overlay = null;
+    el.remove();
+    try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (e) {}
+  }
+
   function show(prize) {
-    if (document.getElementById("bd-prize-splash")) return;
-    var wrap = document.createElement("div");
-    wrap.id = "bd-prize-splash";
-    wrap.style.cssText =
-      "position:fixed;inset:0;z-index:99999;background:#04081a;display:flex;flex-direction:column";
+    if (overlay || document.getElementById("bd-prize-splash")) return;
+    overlay = document.createElement("div");
+    overlay.id = "bd-prize-splash";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:#04081a";
     var frame = document.createElement("iframe");
-    frame.src = "/splash";
-    frame.style.cssText = "flex:1;width:100%;border:0;background:#04081a";
+    frame.src =
+      "/splash?prize=" + encodeURIComponent(String(prize.prizeCents || 0)) +
+      "&ticket=" + encodeURIComponent(String(prize.ticketNumber || ""));
+    frame.style.cssText = "width:100%;height:100%;border:0;display:block;background:#04081a";
     frame.setAttribute("title", "Você ganhou!");
-    var bar = document.createElement("div");
-    bar.style.cssText =
-      "padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#04081a;text-align:center";
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = "Continuar";
-    btn.style.cssText =
-      "background:#f6c453;color:#04081a;border:none;border-radius:12px;padding:13px 22px;font-weight:800;font-size:15px;font-family:inherit;width:100%;max-width:320px";
-    btn.addEventListener("click", function () {
-      wrap.remove();
-      fetch("/api/gateway/prizes/seen", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: prize.id }),
-      }).catch(function () {});
-    });
-    bar.appendChild(btn);
-    wrap.appendChild(frame);
-    wrap.appendChild(bar);
-    document.body.appendChild(wrap);
+    overlay.appendChild(frame);
+    document.body.appendChild(overlay);
   }
 
-  function check() {
-    fetch("/api/gateway/prizes/pending", { credentials: "same-origin", cache: "no-store" })
-      .then(function (r) {
-        return r.ok ? r.json() : null;
-      })
-      .then(function (b) {
-        if (b && b.ok && b.prize) show(b.prize);
-      })
-      .catch(function () {});
-  }
+  window.addEventListener("message", function (ev) {
+    if (ev.data && ev.data.type === "bd:splash-close") close();
+  });
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check);
-  else check();
+  fetch("/api/gateway/prizes/pending", { credentials: "same-origin", cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (b) { if (b && b.ok && b.prize) show(b.prize); })
+    .catch(function () {});
 })();
