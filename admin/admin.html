@@ -277,6 +277,26 @@
   .section { display: none; }
   .section.active { display: block; }
 
+  /* ---------- Admin 2.0 ---------- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+  .bar { height: 9px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand-hover)); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--brand-soft-2); border: 1px solid var(--brand-soft); font-size: 11px; font-weight: 800; color: var(--brand-click); }
+  .tag-ok { color: var(--success); background: var(--success-bg); }
+  .tag-off { color: var(--error); background: var(--error-bg); }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .form-grid .field { margin: 0; }
+  .form-grid input, .form-grid select { width: 100%; padding: 10px 12px; border: 1px solid var(--stroke); border-radius: 10px; background: var(--surface); }
+  .pre { background: #0f172a; color: #dbeafe; border-radius: 12px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; overflow: auto; max-height: 260px; white-space: pre-wrap; word-break: break-word; }
+  .kpi.compact .k-value { font-size: 16px; }
+  .alert-item { display: flex; gap: 10px; align-items: flex-start; padding: 11px 16px; border-bottom: 1px solid var(--bg); font-size: 13px; }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; flex: none; background: var(--brand); }
+  .alert-item.error .alert-dot { background: var(--error); }
+  .alert-item.warning .alert-dot { background: var(--warning); }
+  .alert-item.info .alert-dot { background: var(--success); }
+
   /* Desktop */
   @media (min-width: 900px) {
     .shell { display: grid; grid-template-columns: 240px 1fr; }
@@ -389,6 +409,10 @@
           <svg id="eyeClosed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
         </button>
       </div>
+    </div>
+    <div class="field" id="codeField" style="display:none">
+      <label for="code2fa">Código 2FA</label>
+      <input id="code2fa" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
     </div>
     <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Entrar no painel</button>
     <div class="login-error" id="loginError"></div>
@@ -615,7 +639,11 @@
       showLogin();
       throw new Error("Sessão expirada");
     }
-    if (!res.ok) throw new Error((body && (body.message || body.error)) || ("HTTP " + res.status));
+    if (!res.ok) {
+      const err = new Error((body && (body.message || body.error)) || ("HTTP " + res.status));
+      err.body = body;
+      throw err;
+    }
     return body || {};
   }
   const post = (path, data) => api(path, { method: "POST", body: JSON.stringify(data || {}) });
@@ -648,11 +676,19 @@
     btn.disabled = true;
     $("#loginError").textContent = "";
     try {
-      const r = await post("/admin/login", { email: $("#email").value.trim(), password: $("#password").value });
+      const r = await post("/admin/login", {
+        email: $("#email").value.trim(),
+        password: $("#password").value,
+        code: ($("#code2fa") && $("#code2fa").value.trim()) || "",
+      });
       state.admin = { email: r.email, role: r.role, realtime: r.realtime };
       showApp();
       loadOverview();
     } catch (err) {
+      if (err.body && err.body.requires2fa) {
+        $("#codeField").style.display = "block";
+        $("#code2fa").focus();
+      }
       $("#loginError").textContent = err.message || "Falha no login";
     } finally {
       btn.disabled = false;
@@ -693,6 +729,7 @@
     if (sec === "transactions") loadTransactions();
     if (sec === "chat") loadChatConversations();
     if (sec === "push") loadPushSection();
+    if (typeof DYN_BY_ID !== "undefined" && DYN_BY_ID[sec]) renderDyn(sec);
   }
 
   /* ---------- overview ---------- */
@@ -1187,6 +1224,681 @@
       btn.disabled = false;
     }
   });
+
+  /* ================= Admin 2.0 ================= */
+  const DYN = [
+    { id: "cassino", title: "Cassino", short: "Cassino", sub: "Conciliação da carteira, GGR e comissões", icon: "🎰" },
+    { id: "relatorios", title: "Relatórios", short: "Relatórios", sub: "Resultado financeiro e exportação CSV", icon: "📊" },
+    { id: "bicho", title: "Jogo do Bicho", short: "Bicho", sub: "Liquidação, resultados e saúde do processo", icon: "🍀" },
+    { id: "catalogo", title: "Catálogo", short: "Catálogo", sub: "Jogos de cassino e bloqueios", icon: "🕹️" },
+    { id: "limites", title: "Limites", short: "Limites", sub: "Jogo responsável, bloqueios e KYC", icon: "🛡️" },
+    { id: "seguranca", title: "Segurança", short: "Segurança", sub: "Senha, 2FA e sessões do administrador", icon: "🔐" },
+    { id: "promocoes", title: "Promoções", short: "Promoções", sub: "Cupons e bônus", icon: "🎁" },
+    { id: "rifas", title: "Rifas", short: "Rifas", sub: "Sorteios, vendas e premiação", icon: "🎟️" },
+    { id: "afiliados", title: "Afiliados", short: "Afiliados", sub: "Rede de indicação e comissões", icon: "🤝" },
+    { id: "config", title: "Configurações", short: "Config", sub: "Taxas, câmbio e integração de suporte", icon: "⚙️" },
+    { id: "auditoria", title: "Auditoria", short: "Auditoria", sub: "Registro de ações administrativas", icon: "📜" },
+  ];
+  const DYN_BY_ID = Object.fromEntries(DYN.map((d) => [d.id, d]));
+  const dynState = { period: { from: "", to: "" }, auditOffset: 0, raffleTickets: {} };
+
+  (function initDyn() {
+    Object.assign(titles, Object.fromEntries(DYN.map((d) => [d.id, [d.title, d.sub]])));
+    const navInner = document.querySelector(".nav-inner");
+    const main = document.querySelector(".main");
+    for (const d of DYN) {
+      const b = document.createElement("button");
+      b.className = "nav-item";
+      b.dataset.section = d.id;
+      b.innerHTML = '<span class="ico">' + d.icon + "</span> " + esc(d.short || d.title);
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.section = d.id;
+        document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+        $("#sec-" + d.id).classList.add("active");
+        $("#pageTitle").textContent = d.title;
+        $("#pageSub").textContent = d.sub;
+        window.scrollTo({ top: 0 });
+        loadSection(d.id);
+      });
+      navInner.appendChild(b);
+      const sec = document.createElement("section");
+      sec.className = "section";
+      sec.id = "sec-" + d.id;
+      sec.innerHTML = '<div id="dyn-' + d.id + '"></div>';
+      main.appendChild(sec);
+    }
+  })();
+
+  function renderDyn(sec) {
+    const map = {
+      cassino: renderCassino,
+      relatorios: renderRelatorios,
+      bicho: renderBicho,
+      catalogo: renderCatalogo,
+      limites: renderLimites,
+      seguranca: renderSeguranca,
+      promocoes: renderPromocoes,
+      rifas: renderRifas,
+      afiliados: renderAfiliados,
+      config: renderConfig,
+      auditoria: renderAuditoria,
+    };
+    const fn = map[sec];
+    if (fn) Promise.resolve().then(fn).catch((e) => toast(e.message, true));
+  }
+
+  const reaisToCents = (v) => {
+    const t = String(v == null ? "" : v).trim().replace(/\s/g, "").replace(",", ".");
+    if (!t) return null;
+    const n = Number(t);
+    return Number.isFinite(n) ? Math.round(n * 100) : null;
+  };
+  const centsToReais = (c) => (c == null ? "" : (Number(c) / 100).toFixed(2));
+  const numOrNull = (v) => (v === "" || v == null ? null : Number(v));
+
+  function grid(headers, rows, rowFn, empty) {
+    if (!rows || !rows.length) return '<div class="empty">' + esc(empty || "Nada por aqui") + "</div>";
+    return (
+      "<table><thead><tr>" + headers.map((h) => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
+      rows.map(rowFn).join("") + "</tbody></table>"
+    );
+  }
+
+  function kpiCard(label, value, sub, cls) {
+    return '<div class="kpi ' + (cls || "") + '"><div class="k-label">' + esc(label) + '</div><div class="k-value">' + esc(value) + '</div><div class="k-sub">' + esc(sub || "") + "</div></div>";
+  }
+
+  async function exportCsv(type) {
+    const p = dynState.period;
+    const r = await api("/admin/export?type=" + encodeURIComponent(type) + "&from=" + encodeURIComponent(p.from || "") + "&to=" + encodeURIComponent(p.to || ""));
+    const blob = new Blob(["\ufeff" + (r.csv || "")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = r.filename || type + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast((r.rows || 0) + " linha(s) exportada(s)");
+  }
+
+  // ações delegadas das seções dinâmicas
+  const DYN_ACTIONS = {
+    "csv": (arg) => exportCsv(arg),
+    "cas-filter": () => loadCassinoData(),
+    "bicho-refresh": () => renderBicho(),
+    "bicho-settle": async () => {
+      const date = $("#bichoDate").value;
+      if (!confirm("Reprocessar a liquidação das apostas de " + (date || "hoje") + "? Bilhetes já pagos não são pagos de novo.")) return;
+      const r = await post("/admin/bicho/settle", { date, apply: true });
+      toast("Liquidação rodada: " + ((r.results || []).length) + " bilhete(s) analisado(s)");
+      renderBicho();
+    },
+    "catalog-search": () => loadCatalog(),
+    "catalog-toggle": (gameId, el) => toggleGame(gameId, el.dataset.disabled === "1"),
+    "limit-search": () => loadLimits(),
+    "limit-save": () => saveLimits(),
+    "totp-start": () => startTotp(),
+    "totp-enable": () => totpAction("enable"),
+    "totp-disable": () => totpAction("disable"),
+    "session-revoke": (tok) => revokeSession(tok),
+    "sessions-revoke-all": () => revokeAllSessions(),
+    "password-change": () => changePassword(),
+    "promo-create": () => createPromotion(),
+    "promo-toggle": (id, el) => togglePromotion(id, el.dataset.active !== "1"),
+    "raffle-create": () => createRaffle(),
+    "raffle-tickets": (id) => loadRaffleTickets(id),
+    "raffle-draw": (id) => drawRaffle(id),
+    "raffle-close": (id) => updateRaffle(id, { status: "closed" }),
+    "affiliate-pay": (id) => payAffiliate(id),
+    "settings-save": () => saveSettings(),
+    "betby-round": () => lookupBetbyRound(),
+    "audit-more": () => { dynState.auditOffset += 100; renderAuditoria(); },
+  };
+  document.addEventListener("click", (ev) => {
+    const el = ev.target.closest("[data-dyn]");
+    if (!el) return;
+    const [action, arg] = String(el.dataset.dyn).split(":");
+    const fn = DYN_ACTIONS[action];
+    if (!fn) return;
+    ev.preventDefault();
+    Promise.resolve()
+      .then(() => fn(arg, el))
+      .catch((e) => toast(e.message || String(e), true));
+  });
+
+  /* ---------- Cassino ---------- */
+  async function renderCassino() {
+    const el = $("#dyn-cassino");
+    const f = (dynState.cassino = dynState.cassino || { userId: "", transaction: "", from: "", to: "" });
+    el.innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Filtros</h3></div><div class="panel-body pad">' +
+      '<div class="form-grid">' +
+      '<div class="field"><label>Usuário (ID)</label><input id="casUser" inputmode="numeric" value="' + esc(f.userId) + '" placeholder="100004"></div>' +
+      '<div class="field"><label>Transaction</label><input id="casTx" inputmode="numeric" value="' + esc(f.transaction) + '" placeholder="900001"></div>' +
+      '<div class="field"><label>De</label><input id="casFrom" type="date" value="' + esc(f.from) + '"></div>' +
+      '<div class="field"><label>Até</label><input id="casTo" type="date" value="' + esc(f.to) + '"></div>' +
+      "</div>" +
+      '<div class="row" style="margin-top:12px"><button class="btn btn-primary btn-sm" data-dyn="cas-filter">Filtrar</button><button class="btn btn-sm" data-dyn="csv:moves">Exportar movimentos</button></div>' +
+      "</div></div>" +
+      '<div class="kpis" id="casKpis"></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Movimentos da carteira</h3><span class="muted" id="casTotal"></span></div><div class="table-wrap" id="casMoves"></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>GGR e comissão estimada</h3></div><div id="casGgr"></div></div>';
+    await loadCassinoData();
+  }
+
+  async function loadCassinoData() {
+    const f = dynState.cassino;
+    f.userId = $("#casUser").value.trim();
+    f.transaction = $("#casTx").value.trim();
+    f.from = $("#casFrom").value;
+    f.to = $("#casTo").value;
+    const qs = new URLSearchParams({ limit: "100" });
+    if (f.userId) qs.set("userId", f.userId);
+    if (f.transaction) qs.set("transaction", f.transaction);
+    if (f.from) qs.set("from", f.from);
+    if (f.to) qs.set("to", f.to);
+    const gqs = new URLSearchParams();
+    if (f.from) gqs.set("from", f.from);
+    if (f.to) gqs.set("to", f.to);
+    const [m, g] = await Promise.all([api("/admin/casino/moves?" + qs), api("/admin/ggr?" + gqs)]);
+    $("#casKpis").innerHTML = [
+      kpiCard("Débitos (apostas)", money(m.debitCents), "no período"),
+      kpiCard("Créditos (prêmios)", money(m.creditCents), "no período"),
+      kpiCard("Resultado", money(m.netCents), "débito − crédito", "gold"),
+      kpiCard("Movimentos", m.total, "lançamentos"),
+    ].join("");
+    $("#casTotal").textContent = (m.items || []).length + " de " + m.total;
+    $("#casMoves").innerHTML = grid(
+      ["Data", "Usuário", "Tipo", "Valor", "Jogo", "Rodada", "Transaction", "Saldo após"],
+      m.items,
+      (x) =>
+        "<tr><td class=\"muted\">" + dt(x.created_at) + "</td><td>" + esc(x.user_name || x.user_id) + "</td><td>" +
+        (x.kind === "debit" ? '<span class="pill pending">débito</span>' : '<span class="pill completed">crédito</span>') +
+        "</td><td class=\"num\">" + money(x.amount_cents) + "</td><td>" + esc(x.game_ref || x.game_id || "—") +
+        "</td><td class=\"mono\">" + esc(x.round || "—") + "</td><td class=\"mono\">" + esc(x.transaction) +
+        "</td><td class=\"num\">" + money(x.balance_after_cents) + "</td></tr>",
+      "Nenhum movimento de cassino ainda"
+    );
+    const cfg = g.config || {};
+    $("#casGgr").innerHTML =
+      '<div class="panel-body pad"><div class="kpis">' +
+      kpiCard("GGR", money(g.ggrCents), "apostas − prêmios", "gold") +
+      kpiCard("GGR em US$ (est.)", "US$ " + Number(g.ggrUsd || 0).toLocaleString("pt-BR"), "câmbio " + (cfg.usdBrlRate || "—")) +
+      kpiCard("Comissão estimada", money(g.estimatedCommissionCents), (cfg.defaultPercent || 0) + "% do GGR") +
+      kpiCard("Tier 1", (g.tierPercent || 0) + "%", "limite US$ " + Number(g.tierLimitUsd || 0).toLocaleString("pt-BR")) +
+      '</div><div class="bar"><i style="width:' + Math.min(100, g.tierPercent || 0) + '%"></i></div><div class="table-wrap" style="margin-top:14px">' +
+      grid(["Provedor", "Jogos", "Movimentos", "Apostas", "Prêmios", "GGR"], g.byProvider, (p) =>
+        "<tr><td>" + esc(p.provider_name || "Provedor " + (p.provider_id ?? "—")) + "</td><td class=\"num\">" + (p.games || 0) +
+        "</td><td class=\"num\">" + (p.moves || 0) + "</td><td class=\"num\">" + money(p.debit_cents) +
+        "</td><td class=\"num\">" + money(p.credit_cents) + "</td><td class=\"num\">" + money(p.ggr_cents) + "</td></tr>",
+        "Sem movimentos no período") + "</div></div>";
+  }
+
+  /* ---------- Relatórios ---------- */
+  async function renderRelatorios() {
+    const p = dynState.period;
+    $("#dyn-relatorios").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Período</h3></div><div class="panel-body pad"><div class="row">' +
+      '<input class="search" id="repFrom" type="date" value="' + esc(p.from) + '" style="flex:0 0 auto">' +
+      '<input class="search" id="repTo" type="date" value="' + esc(p.to) + '" style="flex:0 0 auto">' +
+      '<button class="btn btn-primary btn-sm" data-dyn="rep-load">Aplicar</button>' +
+      '<button class="btn btn-sm" data-dyn="csv:financial">CSV financeiro</button>' +
+      '<button class="btn btn-sm" data-dyn="csv:daily">CSV diário</button>' +
+      '<button class="btn btn-sm" data-dyn="csv:tickets">CSV apostas</button>' +
+      '<button class="btn btn-sm" data-dyn="csv:moves">CSV cassino</button>' +
+      "</div></div></div>" +
+      '<div class="kpis" id="repKpis"></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Por dia</h3></div><div class="table-wrap" id="repDaily"></div></div>';
+    await loadFinancial();
+  }
+  DYN_ACTIONS["rep-load"] = () => {
+    dynState.period = { from: $("#repFrom").value, to: $("#repTo").value };
+    return loadFinancial();
+  };
+
+  async function loadFinancial() {
+    const p = dynState.period;
+    const qs = new URLSearchParams();
+    if (p.from) qs.set("from", p.from);
+    if (p.to) qs.set("to", p.to);
+    const r = await api("/admin/financial?" + qs);
+    $("#repKpis").innerHTML = [
+      kpiCard("Depósitos", money(r.depositsCents), "pagos", "gold"),
+      kpiCard("Saques", money(r.withdrawalsCents), "pagos"),
+      kpiCard("Apostas bicho/rifa", money(r.betsCents), "total apostado"),
+      kpiCard("Prêmios bicho/rifa", money(r.prizesCents), "pagos"),
+      kpiCard("GGR cassino", money(r.casinoGgrCents), "apostas − prêmios"),
+      kpiCard("Caixa líquido", money(r.netCents), "depósitos − saques + ajustes"),
+    ].join("");
+    $("#repDaily").innerHTML = grid(
+      ["Dia", "Depósitos", "Saques", "Apostas", "Prêmios"],
+      r.daily,
+      (d) =>
+        "<tr><td class=\"mono\">" + esc(d.dia) + "</td><td class=\"num\">" + money(d.dep_cents) +
+        "</td><td class=\"num\">" + money(d.wd_cents) + "</td><td class=\"num\">" + money(d.bet_cents) +
+        "</td><td class=\"num\">" + money(d.prize_cents) + "</td></tr>",
+      "Sem movimento no período"
+    );
+  }
+
+  /* ---------- Jogo do Bicho ---------- */
+  async function renderBicho() {
+    const el = $("#dyn-bicho");
+    el.innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Dia</h3></div><div class="panel-body pad">' +
+      '<div class="row"><input class="search" id="bichoDate" type="date" value="' + esc(dynState.bichoDate || "") + '" style="flex:0 0 auto">' +
+      '<button class="btn btn-sm btn-soft" data-dyn="bicho-refresh">Atualizar</button>' +
+      '<button class="btn btn-sm btn-primary" data-dyn="bicho-settle">Reprocessar liquidação</button></div>' +
+      '<div class="muted" id="bichoHealth" style="margin-top:10px;font-size:12px"></div>' +
+      "</div></div>" +
+      '<div class="kpis" id="bichoKpis"></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Bilhetes do dia</h3></div><div class="table-wrap" id="bichoTickets"></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Liquidações</h3></div><div class="table-wrap" id="bichoSettlements"></div></div>';
+    const date = $("#bichoDate").value;
+    const r = await api("/admin/bicho" + (date ? "?date=" + encodeURIComponent(date) : ""));
+    dynState.bichoDate = r.date;
+    $("#bichoDate").value = r.date || "";
+    const h = r.health || {};
+    $("#bichoHealth").textContent =
+      "Última liquidação: " + dt(h.lastSettlementAt) + " · " + (h.settlementsToday || 0) + " hoje · " +
+      (h.openTickets || 0) + " bilhete(s) aberto(s), " + (h.staleOpenTickets || 0) + " há mais de 1 dia";
+    $("#bichoKpis").innerHTML = [
+      kpiCard("Abertos", r.openCount, "no dia"),
+      kpiCard("Premiados", r.wonCount, "no dia", "gold"),
+      kpiCard("Apostado", money(r.stakeCents), "no dia"),
+      kpiCard("Prêmios", money(r.prizeCents), "no dia"),
+    ].join("");
+    $("#bichoTickets").innerHTML = grid(
+      ["Bilhete", "Usuário", "Jogo", "Palpite", "Valor", "Prêmio", "Status", "Extração", "Data"],
+      r.items,
+      (t) =>
+        "<tr><td class=\"mono\">" + esc(t.ticket_number) + "</td><td>" + esc(t.user_name || t.user_id) +
+        "</td><td>" + esc(t.game_type || "—") + "</td><td class=\"mono\">" + esc(t.prize_label || "—") +
+        "</td><td class=\"num\">" + money(t.amount_cents) + "</td><td class=\"num\">" + money(t.prize_cents) +
+        "</td><td>" + pill(t.status) + "</td><td>" + esc(t.extraction || "—") + "</td><td class=\"muted\">" + dt(t.created_at) + "</td></tr>",
+      "Nenhum bilhete no dia"
+    );
+    $("#bichoSettlements").innerHTML = grid(
+      ["Quando", "Bilhete", "Extração", "Prêmio"],
+      r.settlements,
+      (s) =>
+        "<tr><td class=\"muted\">" + dt(s.created_at) + "</td><td class=\"mono\">#" + esc(s.ticket_id) +
+        "</td><td>" + dt(s.extraction_time) + "</td><td class=\"num\">" + money(s.prize_cents) + "</td></tr>",
+      "Nenhuma liquidação no dia"
+    );
+  }
+
+  /* ---------- Catálogo ---------- */
+  async function renderCatalogo() {
+    $("#dyn-catalogo").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Jogos</h3><input class="search" id="catSearch" placeholder="Nome, provedor ou ID"></div>' +
+      '<div class="panel-body pad"><button class="btn btn-primary btn-sm" data-dyn="catalog-search">Buscar</button> <span class="muted" id="catInfo"></span><div id="catProviders" class="row" style="margin-top:10px"></div></div>' +
+      '<div class="table-wrap" id="catGames"></div></div>';
+    await loadCatalog();
+  }
+
+  async function loadCatalog() {
+    const q = ($("#catSearch") && $("#catSearch").value.trim()) || "";
+    const r = await api("/admin/catalog" + (q ? "?search=" + encodeURIComponent(q) : ""));
+    $("#catInfo").textContent = (r.total || 0) + " jogos · " + (r.disabledCount || 0) + " bloqueado(s)" + (r.catalogError ? " · erro: " + r.catalogError : "");
+    $("#catProviders").innerHTML = (r.providers || []).slice(0, 14).map((p) => '<span class="chip">' + esc(p.name) + " · " + p.count + "</span>").join("");
+    $("#catGames").innerHTML = grid(
+      ["Jogo", "Provedor", "Status", ""],
+      r.games,
+      (g) =>
+        "<tr><td>" + (g.image ? '<img src="' + esc(g.image) + '" alt="" loading="lazy" style="width:38px;height:38px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px" onerror="this.remove()">' : "") +
+        esc(g.name) + ' <span class="mono muted">#' + esc(g.id) + "</span></td><td>" + esc(g.provider || "—") + "</td><td>" +
+        (g.disabled ? '<span class="pill failed">bloqueado</span>' : '<span class="pill completed">ativo</span>') + "</td><td>" +
+        '<button class="btn btn-sm ' + (g.disabled ? "" : "btn-danger") + '" data-dyn="catalog-toggle:' + esc(g.id) + '" data-disabled="' + (g.disabled ? "1" : "0") + '">' +
+        (g.disabled ? "Reativar" : "Bloquear") + "</button></td></tr>",
+      "Nenhum jogo encontrado"
+    );
+  }
+
+  async function toggleGame(gameId, isDisabled) {
+    await post("/admin/catalog/toggle", { gameId, disabled: !isDisabled, reason: isDisabled ? null : "Bloqueado pelo administrador" });
+    toast(isDisabled ? "Jogo reativado" : "Jogo bloqueado");
+    await loadCatalog();
+  }
+
+  /* ---------- Limites e jogo responsável ---------- */
+  async function renderLimites() {
+    $("#dyn-limites").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Buscar jogador</h3></div><div class="panel-body pad"><div class="row">' +
+      '<input class="search" id="limUser" inputmode="numeric" placeholder="ID do usuário (ex.: 100004)" style="max-width:260px">' +
+      '<button class="btn btn-primary btn-sm" data-dyn="limit-search">Buscar</button></div></div></div>' +
+      '<div id="limResult"><div class="empty">Busque um usuário para ver e editar limites.</div></div>';
+  }
+
+  async function loadLimits() {
+    const id = $("#limUser").value.trim();
+    if (!id) return;
+    const r = await api("/admin/user/limits?id=" + encodeURIComponent(id));
+    const u = r.user || {};
+    const l = r.limits || {};
+    const toLocal = (v) => (v ? new Date(v).toISOString().slice(0, 16) : "");
+    $("#limResult").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>' + esc(u.name || "Usuário") + ' <span class="muted">#' + esc(u.id) + "</span></h3><span class=\"muted\">Saldo " + money(r.balanceCents) + "</span></div>" +
+      '<div class="panel-body pad"><div class="grid2">' +
+      '<div class="field"><label>Limite de depósito (R$/mês)</label><input id="limDep" inputmode="decimal" value="' + centsToReais(l.depositLimitCents) + '" placeholder="sem limite"></div>' +
+      '<div class="field"><label>Limite de perda (R$/dia)</label><input id="limLoss" inputmode="decimal" value="' + centsToReais(l.lossLimitCents) + '" placeholder="sem limite"></div>' +
+      '<div class="field"><label>Autoexclusão até</label><input id="limSelf" type="datetime-local" value="' + toLocal(l.selfExcludedUntil) + '"></div>' +
+      '<div class="field"><label>KYC</label><select id="limKyc">' +
+      ["pending", "verified", "rejected"].map((s) => '<option value="' + s + '"' + (l.kycStatus === s ? " selected" : "") + ">" + s + "</option>").join("") +
+      "</select></div>" +
+      '<div class="field"><label>Bloqueio</label><label class="row" style="font-weight:400;text-transform:none;letter-spacing:0"><input type="checkbox" id="limBlocked"' + (l.blocked ? " checked" : "") + "> bloquear apostas e depósitos</label></div>" +
+      '<div class="field"><label>Motivo do bloqueio</label><input id="limReason" value="' + esc(l.blockedReason || "") + '"></div>' +
+      "</div>" +
+      '<div class="row" style="margin-top:14px"><button class="btn btn-primary btn-sm" data-dyn="limit-save">Salvar limites</button>' +
+      '<span class="muted">Depósitos no mês: ' + money(r.monthDepositsCents) + " · Perda hoje: " + money(r.todayNetCents) + " · " + (r.deposits || 0) + " depósito(s) · " + (r.tickets || 0) + " aposta(s)</span></div>" +
+      "</div></div>";
+  }
+
+  async function saveLimits() {
+    const id = Number($("#limUser").value.trim());
+    if (!id) return toast("Informe o ID do usuário", true);
+    const patch = {
+      depositLimitCents: reaisToCents($("#limDep").value),
+      lossLimitCents: reaisToCents($("#limLoss").value),
+      selfExcludedUntil: $("#limSelf").value ? new Date($("#limSelf").value).toISOString() : null,
+      blocked: $("#limBlocked").checked,
+      blockedReason: $("#limReason").value.trim(),
+      kycStatus: $("#limKyc").value,
+    };
+    await post("/admin/user/limits", { userId: id, patch });
+    toast("Limites atualizados");
+    await loadLimits();
+  }
+
+  /* ---------- Segurança ---------- */
+  async function renderSeguranca() {
+    const [totp, sessions] = await Promise.all([api("/admin/security/totp"), api("/admin/security/sessions")]);
+    $("#dyn-seguranca").innerHTML =
+      '<div class="grid2">' +
+      '<div class="panel"><div class="panel-head"><h3>Senha do administrador</h3></div><div class="panel-body pad">' +
+      '<div class="field"><label>Senha atual</label><input id="pwdCurrent" type="password" autocomplete="current-password"></div>' +
+      '<div class="field"><label>Nova senha</label><input id="pwdNew" type="password" autocomplete="new-password"></div>' +
+      '<div class="field"><label>Confirmar nova senha</label><input id="pwdConfirm" type="password" autocomplete="new-password"></div>' +
+      '<button class="btn btn-primary btn-sm" data-dyn="password-change">Trocar senha</button></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Autenticação em 2 fatores</h3></div><div class="panel-body pad">' +
+      (totp.enabled
+        ? '<span class="pill completed">ativo</span><div class="field" style="margin-top:14px"><label>Código do autenticador</label><input id="totpCode" inputmode="numeric" maxlength="6" placeholder="000000"></div><button class="btn btn-sm btn-danger" data-dyn="totp-disable">Desativar 2FA</button>'
+        : '<p class="muted" style="margin-top:0">Proteja o painel com um código de 6 dígitos do seu autenticador.</p><div id="totpSetup"></div><button class="btn btn-sm btn-soft" data-dyn="totp-start">Configurar 2FA</button>') +
+      "</div></div></div>" +
+      '<div class="panel"><div class="panel-head"><h3>Sessões ativas</h3><button class="btn btn-sm btn-danger" data-dyn="sessions-revoke-all">Encerrar as outras</button></div><div class="table-wrap">' +
+      grid(["Criada", "Expira", "Atual", ""], sessions.items, (s) =>
+        "<tr><td>" + dt(s.createdAt) + "</td><td>" + dt(s.expiresAt) + "</td><td>" + (s.current ? '<span class="pill completed">esta</span>' : "—") +
+        "</td><td>" + (s.current ? "" : '<button class="btn btn-sm" data-dyn="session-revoke:' + esc(s.token) + '">Encerrar</button>') + "</td></tr>") +
+      "</div></div>";
+  }
+
+  async function startTotp() {
+    const r = await post("/admin/security/totp", { action: "start" });
+    $("#totpSetup").innerHTML =
+      '<div class="pre">' + esc(r.otpauth) + "</div>" +
+      '<p class="muted" style="margin:8px 0">Adicione no autenticador (Google Authenticator, Authy...) e digite o código gerado.</p>' +
+      '<div class="field"><label>Segredo (manual)</label><input value="' + esc(r.secret) + '" readonly></div>' +
+      '<div class="field"><label>Código</label><input id="totpCode" inputmode="numeric" maxlength="6" placeholder="000000"></div>' +
+      '<button class="btn btn-primary btn-sm" data-dyn="totp-enable">Ativar</button>';
+  }
+
+  async function totpAction(action) {
+    const code = ($("#totpCode") && $("#totpCode").value.trim()) || "";
+    if (!/^\d{6}$/.test(code)) return toast("Digite o código de 6 dígitos", true);
+    await post("/admin/security/totp", { action, code });
+    toast(action === "enable" ? "2FA ativado" : "2FA desativado");
+    await renderSeguranca();
+  }
+
+  async function revokeSession(tok) {
+    if (!confirm("Encerrar esta sessão?")) return;
+    await post("/admin/security/revoke", { sessionToken: tok });
+    toast("Sessão encerrada");
+    await renderSeguranca();
+  }
+
+  async function revokeAllSessions() {
+    if (!confirm("Encerrar todas as outras sessões?")) return;
+    await post("/admin/security/revoke", { all: true, keepCurrent: true });
+    toast("Sessões encerradas");
+    await renderSeguranca();
+  }
+
+  async function changePassword() {
+    if ($("#pwdNew").value !== $("#pwdConfirm").value) return toast("As senhas não conferem", true);
+    await post("/admin/security/password", { current: $("#pwdCurrent").value, newPassword: $("#pwdNew").value });
+    toast("Senha alterada");
+    await renderSeguranca();
+  }
+
+  /* ---------- Promoções ---------- */
+  async function renderPromocoes() {
+    $("#dyn-promocoes").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Nova promoção</h3></div><div class="panel-body pad"><div class="form-grid">' +
+      '<div class="field"><label>Código</label><input id="prCode" placeholder="BONUS20"></div>' +
+      '<div class="field"><label>Nome</label><input id="prName" placeholder="Bônus de boas-vindas"></div>' +
+      '<div class="field"><label>Tipo</label><select id="prKind"><option value="deposit_percent">% do depósito</option><option value="deposit_fixed">Valor fixo</option><option value="manual">Manual</option></select></div>' +
+      '<div class="field"><label>Percentual (%)</label><input id="prPercent" inputmode="numeric" placeholder="20"></div>' +
+      '<div class="field"><label>Valor fixo (R$)</label><input id="prValue" inputmode="decimal"></div>' +
+      '<div class="field"><label>Bônus máximo (R$)</label><input id="prMax" inputmode="decimal"></div>' +
+      '<div class="field"><label>Depósito mínimo (R$)</label><input id="prMin" inputmode="decimal"></div>' +
+      '<div class="field"><label>Usos máximos</label><input id="prUses" inputmode="numeric"></div>' +
+      '<div class="field"><label>Expira em</label><input id="prEnds" type="datetime-local"></div>' +
+      "</div><button class=\"btn btn-primary btn-sm\" style=\"margin-top:12px\" data-dyn=\"promo-create\">Criar promoção</button></div></div>" +
+      '<div class="panel"><div class="panel-head"><h3>Promoções</h3></div><div class="table-wrap" id="promoList"></div></div>';
+    await loadPromotions();
+  }
+
+  async function loadPromotions() {
+    const r = await api("/admin/promotions");
+    $("#promoList").innerHTML = grid(
+      ["Código", "Nome", "Tipo", "Regra", "Usos", "Bônus pago", "Status", ""],
+      r.items,
+      (p) =>
+        "<tr><td class=\"mono\">" + esc(p.code) + "</td><td>" + esc(p.name || "—") + "</td><td>" + esc(p.kind) + "</td><td>" +
+        (p.kind === "deposit_percent" ? (p.percent || 0) + "%" : p.kind === "deposit_fixed" ? money(p.valueCents) : "manual") +
+        (p.maxBonusCents ? " · máx " + money(p.maxBonusCents) : "") +
+        "</td><td>" + (p.uses || 0) + (p.maxUses ? "/" + p.maxUses : "") + "</td><td>" + money(p.bonusCents) + "</td><td>" +
+        (p.active ? '<span class="pill completed">ativa</span>' : '<span class="pill neutral">inativa</span>') + "</td><td>" +
+        '<button class="btn btn-sm" data-dyn="promo-toggle:' + p.id + '" data-active="' + (p.active ? "1" : "0") + '">' + (p.active ? "Desativar" : "Ativar") + "</button></td></tr>",
+      "Nenhuma promoção"
+    );
+  }
+
+  async function createPromotion() {
+    const payload = {
+      code: $("#prCode").value.trim(),
+      name: $("#prName").value.trim(),
+      kind: $("#prKind").value,
+      percent: numOrNull($("#prPercent").value),
+      valueCents: reaisToCents($("#prValue").value),
+      maxBonusCents: reaisToCents($("#prMax").value),
+      minDepositCents: reaisToCents($("#prMin").value) || 0,
+      maxUses: numOrNull($("#prUses").value),
+      endsAt: $("#prEnds").value ? new Date($("#prEnds").value).toISOString() : null,
+    };
+    if (!payload.code) return toast("Informe o código", true);
+    await post("/admin/promotions", payload);
+    toast("Promoção criada");
+    await renderPromocoes();
+  }
+
+  async function togglePromotion(id, active) {
+    await post("/admin/promotions/toggle", { id: Number(id), active });
+    await loadPromotions();
+  }
+
+  /* ---------- Rifas ---------- */
+  async function renderRifas() {
+    $("#dyn-rifas").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Nova rifa</h3></div><div class="panel-body pad"><div class="form-grid">' +
+      '<div class="field"><label>Título</label><input id="raTitle" placeholder="Rifa iPhone 17"></div>' +
+      '<div class="field"><label>Prêmio (descrição)</label><input id="raPrizeDesc" placeholder="iPhone 17 Pro"></div>' +
+      '<div class="field"><label>Valor do prêmio (R$)</label><input id="raPrize" inputmode="decimal"></div>' +
+      '<div class="field"><label>Preço do número (R$)</label><input id="raPrice" inputmode="decimal" value="1.00"></div>' +
+      '<div class="field"><label>Total de números</label><input id="raTotal" inputmode="numeric" value="100"></div>' +
+      '<div class="field"><label>Sorteio em</label><input id="raDrawAt" type="datetime-local"></div>' +
+      "</div><button class=\"btn btn-primary btn-sm\" style=\"margin-top:12px\" data-dyn=\"raffle-create\">Criar rifa</button></div></div>" +
+      '<div class="panel"><div class="panel-head"><h3>Rifas</h3></div><div class="table-wrap" id="raffleList"></div></div>' +
+      '<div class="panel" id="raffleTicketsPanel" style="display:none"><div class="panel-head"><h3>Números vendidos</h3></div><div class="table-wrap" id="raffleTickets"></div></div>';
+    await loadRaffles();
+  }
+
+  async function loadRaffles() {
+    const r = await api("/admin/raffles");
+    $("#raffleList").innerHTML = grid(
+      ["#", "Título", "Status", "Vendidos", "Arrecadado", "Prêmio", "Ganhador", ""],
+      r.items,
+      (x) =>
+        "<tr><td class=\"mono\">" + x.id + "</td><td>" + esc(x.title) + "</td><td>" + pill(x.status) + "</td><td>" +
+        (x.sold || 0) + "/" + (x.totalNumbers || 0) + "</td><td>" + money(x.collectedCents) + "</td><td>" + money(x.prizeCents) +
+        "</td><td>" + (x.winnerNumber != null ? "#" + x.winnerNumber : "—") + "</td><td><div class=\"row\">" +
+        '<button class="btn btn-sm" data-dyn="raffle-tickets:' + x.id + '">Números</button>' +
+        (x.status !== "drawn" ? '<button class="btn btn-sm btn-soft" data-dyn="raffle-draw:' + x.id + '">Sortear</button>' : "") +
+        (x.status === "active" ? '<button class="btn btn-sm" data-dyn="raffle-close:' + x.id + '">Fechar</button>' : "") +
+        "</div></td></tr>",
+      "Nenhuma rifa criada"
+    );
+  }
+
+  async function createRaffle() {
+    const payload = {
+      title: $("#raTitle").value.trim(),
+      prizeDescription: $("#raPrizeDesc").value.trim(),
+      prizeCents: reaisToCents($("#raPrize").value) || 0,
+      priceCents: reaisToCents($("#raPrice").value) || 100,
+      totalNumbers: numOrNull($("#raTotal").value) || 100,
+      drawAt: $("#raDrawAt").value ? new Date($("#raDrawAt").value).toISOString() : null,
+    };
+    if (!payload.title) return toast("Informe o título", true);
+    await post("/admin/raffles", payload);
+    toast("Rifa criada");
+    await renderRifas();
+  }
+
+  async function loadRaffleTickets(id) {
+    const r = await api("/admin/raffles/tickets?id=" + encodeURIComponent(id));
+    $("#raffleTicketsPanel").style.display = "block";
+    $("#raffleTickets").innerHTML = grid(
+      ["Número", "Jogador", "Valor", "Status", "Prêmio", "Data"],
+      r.items,
+      (t) =>
+        "<tr><td class=\"mono\">" + t.number + "</td><td>" + esc(t.userName || t.userId) + "</td><td>" + money(t.amountCents) +
+        "</td><td>" + pill(t.status) + "</td><td class=\"num\">" + money(t.prizeCents) + "</td><td class=\"muted\">" + dt(t.createdAt) + "</td></tr>",
+      "Nenhum número vendido"
+    );
+    $("#raffleTicketsPanel").scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function drawRaffle(id) {
+    const raw = prompt("Número sorteado:");
+    if (raw == null) return;
+    const number = Number(raw);
+    if (!Number.isInteger(number) || number < 0) return toast("Número inválido", true);
+    if (!confirm("Confirmar sorteio do número " + number + "? O prêmio será creditado ao dono.")) return;
+    const r = await post("/admin/raffles/draw", { id: Number(id), number });
+    toast(r.winnerUserId ? "Prêmio de " + money(r.prizeCents) + " creditado ao ganhador" : "Rifa sorteada sem ganhador");
+    await loadRaffles();
+  }
+
+  async function updateRaffle(id, patch) {
+    await post("/admin/raffles/update", { id: Number(id), patch });
+    toast("Rifa atualizada");
+    await loadRaffles();
+  }
+
+  /* ---------- Afiliados ---------- */
+  async function renderAfiliados() {
+    const r = await api("/admin/affiliates");
+    $("#dyn-afiliados").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Rede de indicação</h3><span class="muted">comissão estimada sobre o GGR dos indicados</span></div><div class="table-wrap">' +
+      grid(["Afiliado", "Código", "%", "Indicados", "Depósitos", "GGR indicados", "Comissão est.", "Pago", "Saldo", ""], r.items, (a) => {
+        const ggr = Math.max(0, (a.friends_bets_cents || 0) - (a.friends_prizes_cents || 0));
+        const commission = Math.round(ggr * (Number(a.commission_rate) || 0) / 100);
+        return "<tr><td>" + esc(a.name || a.id) + "</td><td class=\"mono\">" + esc(a.referral_code || "—") + "</td><td>" + (a.commission_rate || 0) +
+          "</td><td class=\"num\">" + a.friends + "</td><td class=\"num\">" + money(a.friends_deposits_cents) +
+          "</td><td class=\"num\">" + money(ggr) + "</td><td class=\"num\">" + money(commission) +
+          "</td><td class=\"num\">" + money(a.paid_cents) + "</td><td class=\"num\">" + money(a.balance_cents) + "</td><td>" +
+          '<button class="btn btn-sm btn-soft" data-dyn="affiliate-pay:' + a.id + '" data-amount="' + commission + '">Pagar comissão</button>' +
+          "</td></tr>";
+      }, "Nenhum afiliado com indicados") +
+      "</div></div>";
+  }
+
+  async function payAffiliate(id) {
+    const btn = document.querySelector('[data-dyn="affiliate-pay:' + id + '"]');
+    const suggested = btn && btn.dataset.amount ? Number(btn.dataset.amount) / 100 : 0;
+    const raw = prompt("Valor da comissão em R$:", suggested ? suggested.toFixed(2) : "");
+    if (raw == null) return;
+    const cents = reaisToCents(raw);
+    if (!cents || cents <= 0) return toast("Valor inválido", true);
+    if (!confirm("Creditar " + money(cents) + " na carteira do afiliado?")) return;
+    await post("/admin/affiliates/pay", { userId: Number(id), amountCents: cents, reason: "Comissão de indicação" });
+    toast("Comissão paga");
+    await renderAfiliados();
+  }
+
+  /* ---------- Configurações ---------- */
+  async function renderConfig() {
+    const r = await api("/admin/settings");
+    const cfg = (r.items && r.items.ggr_commission && r.items.ggr_commission.value) || {};
+    const field = (id, label, value) =>
+      '<div class="field"><label>' + esc(label) + '</label><input id="' + id + '" value="' + esc(value == null ? "" : value) + '"></div>';
+    $("#dyn-config").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Comissão e câmbio</h3></div><div class="panel-body pad"><div class="form-grid">' +
+      field("cfgDefault", "Comissão padrão (%)", cfg.defaultPercent) +
+      field("cfgBetby", "Betby (%)", cfg.betbyPercent) +
+      field("cfgBetbyMin", "Mínimo Betby (€)", cfg.betbyMinimumEur) +
+      field("cfgTier", "Limite Tier 1 (US$)", cfg.tier1LimitUsd) +
+      field("cfgUsd", "Câmbio US$ → R$", cfg.usdBrlRate) +
+      field("cfgEur", "Câmbio € → R$", cfg.eurBrlRate) +
+      '</div><button class="btn btn-primary btn-sm" style="margin-top:12px" data-dyn="settings-save">Salvar</button></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Betby · consulta de rodada</h3></div><div class="panel-body pad">' +
+      '<div class="row"><input class="search" id="betbyRound" inputmode="numeric" placeholder="roundId" style="max-width:240px">' +
+      '<button class="btn btn-primary btn-sm" data-dyn="betby-round">Consultar</button></div>' +
+      '<div class="pre" id="betbyResult" style="margin-top:12px;display:none"></div>' +
+      '<p class="muted" style="margin:8px 0 0;font-size:12px">Requer SALSA_BASE_URL e SALSA_KEY configurados no ambiente.</p>' +
+      "</div></div>";
+  }
+
+  async function saveSettings() {
+    const value = {
+      defaultPercent: Number($("#cfgDefault").value) || 0,
+      betbyPercent: Number($("#cfgBetby").value) || 0,
+      betbyMinimumEur: Number($("#cfgBetbyMin").value) || 0,
+      tier1LimitUsd: Number($("#cfgTier").value) || 0,
+      usdBrlRate: Number($("#cfgUsd").value) || 0,
+      eurBrlRate: Number($("#cfgEur").value) || 0,
+    };
+    await post("/admin/settings", { key: "ggr_commission", value });
+    toast("Configurações salvas");
+    await renderConfig();
+  }
+
+  async function lookupBetbyRound() {
+    const id = $("#betbyRound").value.trim();
+    if (!id) return toast("Informe o roundId", true);
+    const r = await api("/admin/betby/round?roundId=" + encodeURIComponent(id));
+    const box = $("#betbyResult");
+    box.style.display = "block";
+    box.textContent = JSON.stringify(r, null, 2);
+  }
+
+  /* ---------- Auditoria ---------- */
+  async function renderAuditoria() {
+    const limit = dynState.auditOffset + 100;
+    const r = await api("/admin/audit?limit=" + limit + "&offset=0");
+    $("#dyn-auditoria").innerHTML =
+      '<div class="panel"><div class="panel-head"><h3>Ações administrativas</h3><span class="muted">' + (r.total || 0) + " registro(s)</span></div><div class=\"table-wrap\">" +
+      grid(["Quando", "Admin", "Ação", "Alvo", "Detalhes"], r.items, (a) =>
+        "<tr><td class=\"muted\">" + dt(a.created_at) + "</td><td>" + esc(a.admin_email || "—") + "</td><td><b>" + esc(a.action) +
+        "</b></td><td>" + esc((a.target_type || "") + (a.target_id ? " #" + a.target_id : "")) + "</td><td class=\"mono\">" +
+        esc(a.details ? JSON.stringify(a.details).slice(0, 120) : "—") + "</td></tr>", "Nenhuma ação registrada") +
+      "</div><div class=\"panel-body pad\"><button class=\"btn btn-sm\" data-dyn=\"audit-more\">Carregar mais</button></div></div>";
+  }
 
   /* ---------- boot ---------- */
   (async function boot() {
