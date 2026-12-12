@@ -150,18 +150,24 @@
   .sidebar { display: contents; }
   .nav { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; }
   .nav-inner {
-    display: flex; justify-content: space-around; align-items: stretch;
+    display: flex; justify-content: flex-start; align-items: stretch;
     background: var(--surface);
     border-top: 1px solid var(--stroke);
     padding: 6px 4px calc(6px + var(--safe-bottom));
     box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.06);
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
     scrollbar-width: none;
+    overscroll-behavior-x: contain;
   }
   .nav-inner::-webkit-scrollbar { display: none; }
   .nav-item {
-    flex: 1 1 0;
+    /* 4 itens por tela no mobile; o restante rola para o lado */
+    flex: 0 0 25%;
     min-width: 0;
+    scroll-snap-align: start;
+    overflow: hidden;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     padding: 6px 4px;
     background: none; border: none;
@@ -310,11 +316,16 @@
     .sidebar .brand { padding: 4px 6px 16px; }
     .nav { position: static; }
     .nav-inner { flex-direction: column; box-shadow: none; border: none; padding: 0; overflow: visible; }
+    .nav-inner {
+      overflow: visible;
+      scroll-snap-type: none;
+    }
     .nav-item {
       flex: none;
       flex-direction: row; justify-content: flex-start; gap: 10px;
       width: 100%; min-width: 0;
       padding: 11px 12px; font-size: 14px; border-radius: 12px;
+      overflow: visible;
     }
     .nav-item .ico { font-size: 16px; }
     .nav-item.active { background: var(--brand-soft-2); }
