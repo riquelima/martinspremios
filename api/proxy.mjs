@@ -124,6 +124,14 @@ export default async function handler(req, res) {
       if (result.setCookies?.length) {
         res.setHeader("Set-Cookie", result.setCookies);
       }
+      if (result.rawBody) {
+        res.statusCode = result.status || 200;
+        setCorsHeaders(res);
+        res.setHeader("Content-Type", result.contentType || "application/octet-stream");
+        res.setHeader("Cache-Control", result.cacheControl || "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
+        res.setHeader("Content-Length", String(result.rawBody.length));
+        return res.end(result.rawBody);
+      }
       return sendJson(res, result.status || 200, result.body ?? {});
     } catch (err) {
       return sendJson(res, 500, {

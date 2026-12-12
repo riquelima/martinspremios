@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getWithdrawPageData } from "../lib/supabase-backend.mjs";
+import { listSysGames, sysConfigured, toLobbyCatalog } from "../lib/casino.mjs";
 import {
   absolutizeBrandUrl,
   applyBrandLogo,
@@ -132,6 +133,119 @@ function patchBichoPage(html) {
     };
     return true;
   });
+}
+
+// Substitui o catálogo capturado do site original pelo catálogo real do agregador
+// nos dados do cassino (jogos, categorias, provedores, mais jogados).
+async function patchCasinoLobbyData(text) {
+  if (!sysConfigured()) return text;
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return text;
+  }
+  let sysGames;
+  try {
+    sysGames = await listSysGames();
+  } catch {
+    return text;
+  }
+  if (!sysGames?.length) return text;
+  const lobby = toLobbyCatalog(sysGames);
+  const slugs = Object.keys(lobby.games);
+  let changed = false;
+
+  const queries = data?.pageProps?.dehydratedState?.queries;
+  if (Array.isArray(queries)) {
+    for (const q of queries) {
+      const d = q?.state?.data;
+      if (!d || typeof d !== "object" || !d.games || !d.categories) continue;
+      d.games = lobby.games;
+      d.categories = lobby.categories;
+      if (d.providers) d.providers = lobby.providers;
+      if (Array.isArray(d.mostWonGames)) d.mostWonGames = [];
+      changed = true;
+    }
+  }
+
+  const cd = data?.pageProps?.casinoData;
+  if (cd && typeof cd === "object") {
+    if (Array.isArray(cd.mostPlayedGames)) {
+      cd.mostPlayedGames = slugs.slice(0, 10).map((s, i) => ({ gameSlug: s, timesPlayed: 1000 - i }));
+    }
+    if (Array.isArray(cd.lastPlayedGames)) cd.lastPlayedGames = [];
+    if (Array.isArray(cd.aiRecommendations)) {
+      cd.aiRecommendations = slugs.slice(10, 13).map((s, i) => ({ gameSlug: s, requestId: `rec-${i}`, source: "recommend" }));
+    }
+    changed = true;
+  }
+
+  return changed ? JSON.stringify(data) : text;
+}
+
+// --- substituição de valores JSON embutidos no HTML (payload RSC) ---
+function jsonValueEnd(text, start) {
+  const open = text[start];
+  const close = open === "{" ? "}" : "]";
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === open) depth++;
+    else if (ch === close) {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+  }
+  return -1;
+}
+
+function replaceFirstJsonValue(text, key, value, want) {
+  let from = 0;
+  while (true) {
+    const i = text.indexOf(`"${key}":`, from);
+    if (i < 0) return text;
+    let start = i + key.length + 3;
+    while (start < text.length && /\s/.test(text[start])) start++;
+    const ch = text[start];
+    if ((want === "object" && ch === "{") || (want === "array" && ch === "[")) {
+      const end = jsonValueEnd(text, start);
+      if (end < 0) return text;
+      return text.slice(0, start) + JSON.stringify(value) + text.slice(end);
+    }
+    from = i + 1;
+  }
+}
+
+async function patchCasinoLobbyHtml(html) {
+  if (!sysConfigured()) return html;
+  let sysGames;
+  try {
+    sysGames = await listSysGames();
+  } catch {
+    return html;
+  }
+  if (!sysGames?.length) return html;
+  const lobby = toLobbyCatalog(sysGames);
+  const slugs = Object.keys(lobby.games);
+  let out = html;
+  out = replaceFirstJsonValue(out, "categories", lobby.categories, "object");
+  out = replaceFirstJsonValue(out, "games", lobby.games, "object");
+  out = replaceFirstJsonValue(out, "providers", lobby.providers, "object");
+  out = replaceFirstJsonValue(out, "mostWonGames", [], "array");
+  out = replaceFirstJsonValue(out, "mostPlayedGames", slugs.slice(0, 10).map((s, i) => ({ gameSlug: s, timesPlayed: 1000 - i })), "array");
+  out = replaceFirstJsonValue(out, "lastPlayedGames", [], "array");
+  out = replaceFirstJsonValue(out, "aiRecommendations", slugs.slice(10, 13).map((s, i) => ({ gameSlug: s, requestId: `rec-${i}`, source: "recommend" })), "array");
+  return out;
 }
 
 function patchSportsData(html, req) {
@@ -266,10 +380,11 @@ export default async function handler(req, res) {
           text = mergeNextData(text, fs.readFileSync(htmlFile, "utf8"));
         }
       }
+      const patched = await patchCasinoLobbyData(text);
       return send(
         res,
         200,
-        applyBrandLogo(text),
+        applyBrandLogo(patched),
         "application/json; charset=utf-8",
         { "Cache-Control": "no-store" }
       );
@@ -302,6 +417,7 @@ export default async function handler(req, res) {
       finalHtml = patchBichoPage(finalHtml);
     }
     if (reqPath === "/cassino" || reqPath.startsWith("/cassino/")) {
+      finalHtml = await patchCasinoLobbyHtml(finalHtml);
       finalHtml = finalHtml.replace(
         /<\/body>/i,
         '<script defer src="/assets/casino-guard.js?v=1"></script></body>'
