@@ -5,7 +5,7 @@
   window.__comingSoonInstalled = true;
 
   var RIFA_ROUTE = "/loterias/fazendinha";
-  var ALLOWED = [RIFA_ROUTE, "/loterias/popular"];
+  var ALLOWED = [RIFA_ROUTE, "/loterias/popular", "/cassino"];
 
   function isBlocked(href) {
     if (!href) return false;
@@ -66,7 +66,7 @@
       '<button class="bd-soon-close" type="button" aria-label="Fechar">×</button>' +
       '<div class="bd-soon-logo"><img src="/assets/brand/logo.png" alt="Banca Diamante" /></div>' +
       "<h3>Em breve</h3>" +
-      "<p>Estamos preparando essa modalidade. Por enquanto, <b>Rifas</b> e <b>Jogo do Bicho</b> estão liberados.</p>" +
+      "<p>Estamos preparando essa modalidade. Por enquanto, <b>Rifas</b>, <b>Jogo do Bicho</b> e <b>Cassino</b> estão liberados.</p>" +
       '<div class="bd-soon-actions">' +
       '<a class="bd-soon-btn" href="' + RIFA_ROUTE + '">Ir para as Rifas</a>' +
       '<button class="bd-soon-btn ghost" type="button" data-close>Entendi</button>' +
