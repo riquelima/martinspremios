@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mapSysGames, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
+import { gameImage, mapSysGames, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
 
 test("toCents converte unidades da moeda em centavos", () => {
   assert.equal(toCents(10), 1000);
@@ -49,6 +49,13 @@ test("mapSysGames gera slugs únicos quando os nomes repetem", () => {
   ]);
   assert.equal(games[0].slug, "fortune-rabbit");
   assert.equal(games[1].slug, "fortune-rabbit-2");
+});
+
+test("gameImage não quebra URLs já locais e cobre CDNs mortos", () => {
+  assert.equal(gameImage("/api/media?u=abc"), "/api/media?u=abc");
+  assert.equal(gameImage(""), "/assets/brand/logo.png");
+  assert.equal(gameImage("https://lh3.googleusercontent.com/x.png"), "/assets/brand/logo.png");
+  assert.equal(gameImage("https://drive.google.com/x.png"), "/api/media?u=" + encodeURIComponent("https://drive.google.com/x.png"));
 });
 
 test("mapSysGames usa o logo da marca quando o jogo não tem imagem", () => {
