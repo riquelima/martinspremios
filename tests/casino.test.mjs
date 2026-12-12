@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mapSysGames, toCents, toUnits } from "../lib/casino.mjs";
+import { mapSysGames, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
 
 test("toCents converte unidades da moeda em centavos", () => {
   assert.equal(toCents(10), 1000);
@@ -35,7 +35,8 @@ test("mapSysGames converte o catálogo da Syssoft para o formato do clone", () =
   assert.equal(g.id, "109520");
   assert.equal(g.name, "Roulette by Luna");
   assert.equal(g.slug, "roulette-by-luna");
-  assert.equal(g.image, "https://img/roulette.png");
+  // imagens externas passam pelo proxy do nosso domínio
+  assert.equal(g.image, "/api/media?u=" + encodeURIComponent("https://img/roulette.png"));
   assert.equal(g.provider, "Vibra GS");
   assert.deepEqual(g.categories, ["casino", "nuevos"]);
   assert.equal(g.mainCategory, "casino");
@@ -48,6 +49,24 @@ test("mapSysGames gera slugs únicos quando os nomes repetem", () => {
   ]);
   assert.equal(games[0].slug, "fortune-rabbit");
   assert.equal(games[1].slug, "fortune-rabbit-2");
+});
+
+test("mapSysGames usa o logo da marca quando o jogo não tem imagem", () => {
+  const [g] = mapSysGames([{ id: 9, name: "Sem arte", provider: { name: "X" } }]);
+  assert.equal(g.image, "/assets/brand/logo.png");
+});
+
+test("toLobbyCatalog monta jogos, categorias e provedores do lobby", () => {
+  const lobby = toLobbyCatalog([
+    { id: "1", slug: "a", name: "A", image: "https://x/a.png", provider: "P", categories: ["slots"] },
+    { id: "2", slug: "b", name: "B", image: "", provider: "P", categories: ["crash"] },
+  ]);
+  assert.equal(Object.keys(lobby.games).length, 2);
+  assert.equal(lobby.categories.slots.totalGames, 1);
+  assert.equal(lobby.categories.crash.totalGames, 1);
+  assert.equal(lobby.categories.cassino.totalGames, 2);
+  assert.equal(lobby.providers.P.gamesAmount, 2);
+  assert.deepEqual(lobby.games.a, { ...lobby.games.a, id: "1", name: "A", image: "/api/media?u=" + encodeURIComponent("https://x/a.png") });
 });
 
 test("mapSysGames aceita nomes sem letras e usa o id", () => {
