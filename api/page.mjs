@@ -301,6 +301,12 @@ export default async function handler(req, res) {
     } else if (reqPath === "/loterias/bichos-atrasados" || reqPath.startsWith("/loterias/bichos-atrasados/")) {
       finalHtml = patchBichoPage(finalHtml);
     }
+    if (reqPath === "/cassino" || reqPath.startsWith("/cassino/")) {
+      finalHtml = finalHtml.replace(
+        /<\/body>/i,
+        '<script defer src="/assets/casino-guard.js?v=1"></script></body>'
+      );
+    }
     return send(res, 200, finalHtml, "text/html; charset=utf-8", {
       "Cache-Control": "no-store",
     });
