@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toCents, toUnits } from "../lib/casino.mjs";
+import { mapSysGames, toCents, toUnits } from "../lib/casino.mjs";
 
 test("toCents converte unidades da moeda em centavos", () => {
   assert.equal(toCents(10), 1000);
@@ -19,4 +19,40 @@ test("toUnits converte centavos em unidades", () => {
   assert.equal(toUnits(2550), 25.5);
   assert.equal(toUnits(0), 0);
   assert.equal(toUnits(null), 0);
+});
+
+test("mapSysGames converte o catálogo da Syssoft para o formato do clone", () => {
+  const [g] = mapSysGames([
+    {
+      id: 109520,
+      name: "Roulette by Luna",
+      cdn_image: "https://img/roulette.png",
+      provider: { name: "Vibra GS", slug: "vibra-gs" },
+      categories: [{ name: "Casino", slug: "casino" }, { name: "Nuevos", slug: "nuevos" }],
+      tags: [],
+    },
+  ]);
+  assert.equal(g.id, "109520");
+  assert.equal(g.name, "Roulette by Luna");
+  assert.equal(g.slug, "roulette-by-luna");
+  assert.equal(g.image, "https://img/roulette.png");
+  assert.equal(g.provider, "Vibra GS");
+  assert.deepEqual(g.categories, ["casino", "nuevos"]);
+  assert.equal(g.mainCategory, "casino");
+});
+
+test("mapSysGames gera slugs únicos quando os nomes repetem", () => {
+  const games = mapSysGames([
+    { id: 1, name: "Fortune Rabbit", provider: { name: "A" } },
+    { id: 2, name: "Fortune Rabbit", provider: { name: "B" } },
+  ]);
+  assert.equal(games[0].slug, "fortune-rabbit");
+  assert.equal(games[1].slug, "fortune-rabbit-2");
+});
+
+test("mapSysGames aceita nomes sem letras e usa o id", () => {
+  const [g] = mapSysGames([{ id: 777, name: "🎰", provider: null }]);
+  assert.equal(g.slug, "jogo-777");
+  assert.equal(g.provider, "");
+  assert.deepEqual(g.categories, []);
 });
