@@ -4,7 +4,21 @@ self.addEventListener("install", function () {
 });
 
 self.addEventListener("activate", function (event) {
-  event.waitUntil(self.clients.claim());
+  // limpa caches antigos do app (HTML/JS velhos presos no PWA)
+  event.waitUntil(
+    (self.caches
+      ? self.caches.keys().then(function (keys) {
+          return Promise.all(
+            keys.map(function (k) {
+              return self.caches.delete(k);
+            })
+          );
+        })
+      : Promise.resolve()
+    ).then(function () {
+      return self.clients.claim();
+    })
+  );
 });
 
 self.addEventListener("push", function (event) {
