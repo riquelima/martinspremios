@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gameImage, mapSysGames, pickSportsGame, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
+import { filterHiddenProviders, gameImage, isProviderHidden, mapSysGames, pickSportsGame, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
 
 test("toCents converte unidades da moeda em centavos", () => {
   assert.equal(toCents(10), 1000);
@@ -49,6 +49,18 @@ test("mapSysGames gera slugs únicos quando os nomes repetem", () => {
   ]);
   assert.equal(games[0].slug, "fortune-rabbit");
   assert.equal(games[1].slug, "fortune-rabbit-2");
+});
+
+test("esconde provedores desabilitados do catálogo", () => {
+  assert.equal(isProviderHidden("Vibra GS"), true);
+  assert.equal(isProviderHidden("Hacksaw Gaming"), true);
+  assert.equal(isProviderHidden("Pragmatic Play"), false);
+  const out = filterHiddenProviders([
+    { provider: "Vibra GS" },
+    { provider: "Hacksaw Gaming" },
+    { provider: "Habanero" },
+  ]);
+  assert.deepEqual(out.map((g) => g.provider), ["Habanero"]);
 });
 
 test("pickSportsGame escolhe o jogo do sportsbook e ignora jogo de cassino com categoria sports", () => {
