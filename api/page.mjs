@@ -248,6 +248,23 @@ async function patchCasinoLobbyHtml(html) {
   return out;
 }
 
+// Insere o card de Bingo na home, logo após o card do Cassino.
+function addBingoCard(html) {
+  if (!html || html.includes("data-bd-bingo")) return html;
+  const marker = html.includes("home_casino") ? "home_casino" : "home_cassino";
+  const i = html.indexOf(marker);
+  if (i < 0) return html;
+  const j = html.indexOf("</a></div>", i);
+  if (j < 0) return html;
+  const end = j + "</a></div>".length;
+  const card =
+    '<div class="GameCard-module-scss-module___lKLXq__gameCardDouble" data-bd-bingo="1">' +
+    '<a tabindex="0" href="/cassino/categorias/bingo" class="GameCard-module-scss-module___lKLXq__gameCard" aria-label="Ir para Bingo">' +
+    '<img alt="Bingo" loading="lazy" width="500" height="150" decoding="async" data-nimg="1" class="GameCard-module-scss-module___lKLXq__gameCardImage" style="color:transparent" src="/assets/brand/bingo-card.svg" />' +
+    "</a></div>";
+  return html.slice(0, end) + card + html.slice(end);
+}
+
 function patchSportsData(html, req) {
   // Com o Betby contratado (BETBY_BRAND_ID definido), usa a integração real.
   if (process.env.BETBY_BRAND_ID) return html;
@@ -425,6 +442,12 @@ export default async function handler(req, res) {
       finalHtml = patchSportsData(finalHtml, req);
     } else if (reqPath === "/loterias/bichos-atrasados" || reqPath.startsWith("/loterias/bichos-atrasados/")) {
       finalHtml = patchBichoPage(finalHtml);
+    }
+    if (reqPath === "/" || reqPath === "/index.html") {
+      finalHtml = addBingoCard(finalHtml).replace(
+        /<\/body>/i,
+        '<script defer src="/assets/home-bingo.js?v=1"></script></body>'
+      );
     }
     if (reqPath === "/cassino" || reqPath.startsWith("/cassino/")) {
       finalHtml = await patchCasinoLobbyHtml(finalHtml);

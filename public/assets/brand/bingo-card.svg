@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="150" viewBox="0 0 500 150" role="img" aria-label="Bingo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1f4d"/>
+      <stop offset="0.55" stop-color="#123a8f"/>
+      <stop offset="1" stop-color="#2b7fff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#ffd76a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd76a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="500" height="150" rx="18" fill="url(#bg)"/>
+  <rect width="500" height="150" rx="18" fill="url(#glow)"/>
+  <g opacity="0.18" fill="#ffffff">
+    <circle cx="30" cy="24" r="3"/><circle cx="70" cy="24" r="3"/><circle cx="110" cy="24" r="3"/><circle cx="150" cy="24" r="3"/>
+    <circle cx="30" cy="60" r="3"/><circle cx="70" cy="60" r="3"/><circle cx="110" cy="60" r="3"/><circle cx="150" cy="60" r="3"/>
+    <circle cx="30" cy="96" r="3"/><circle cx="70" cy="96" r="3"/><circle cx="110" cy="96" r="3"/><circle cx="150" cy="96" r="3"/>
+    <circle cx="30" cy="132" r="3"/><circle cx="70" cy="132" r="3"/><circle cx="110" cy="132" r="3"/><circle cx="150" cy="132" r="3"/>
+  </g>
+  <text x="40" y="86" font-family="Arial Black, Arial, sans-serif" font-size="46" font-weight="900" fill="#ffffff" letter-spacing="2">BINGO</text>
+  <text x="42" y="112" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#ffd76a" letter-spacing="1">JOGUE E CONCORRA AO PRÊMIO</text>
+  <g>
+    <circle cx="395" cy="72" r="38" fill="#ffffff"/>
+    <circle cx="395" cy="72" r="31" fill="#ff3b6b"/>
+    <text x="395" y="85" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="30" font-weight="900" fill="#ffffff">B</text>
+    <circle cx="452" cy="46" r="24" fill="#ffd76a"/>
+    <text x="452" y="55" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="20" font-weight="900" fill="#7a4b00">7</text>
+    <circle cx="452" cy="104" r="24" fill="#3ddc97"/>
+    <text x="452" y="113" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="20" font-weight="900" fill="#064e34">21</text>
+  </g>
+</svg>
