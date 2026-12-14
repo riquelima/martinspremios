@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gameImage, mapSysGames, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
+import { gameImage, mapSysGames, pickSportsGame, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
 
 test("toCents converte unidades da moeda em centavos", () => {
   assert.equal(toCents(10), 1000);
@@ -49,6 +49,15 @@ test("mapSysGames gera slugs únicos quando os nomes repetem", () => {
   ]);
   assert.equal(games[0].slug, "fortune-rabbit");
   assert.equal(games[1].slug, "fortune-rabbit-2");
+});
+
+test("pickSportsGame escolhe o jogo do sportsbook e ignora jogo de cassino com categoria sports", () => {
+  const boxing = { id: "109245", name: "Boxing King", categories: ["sports"] };
+  const sportsbook = { id: "200001", name: "Esportes", categories: ["sportsbook"] };
+  assert.equal(pickSportsGame([boxing]), null);
+  assert.equal(pickSportsGame([boxing, sportsbook]).id, "200001");
+  assert.equal(pickSportsGame([{ id: "3", name: "Sportsbook" }]).id, "3");
+  assert.equal(pickSportsGame(null), null);
 });
 
 test("gameImage não quebra URLs já locais e cobre CDNs mortos", () => {
