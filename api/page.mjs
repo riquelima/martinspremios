@@ -272,7 +272,7 @@ function addBingoCard(html) {
   const card =
     '<div class="GameCard-module-scss-module___lKLXq__gameCardDouble" data-bd-bingo="1">' +
     '<a tabindex="0" href="/cassino/categorias/bingo" class="GameCard-module-scss-module___lKLXq__gameCard" aria-label="Ir para Bingo">' +
-    '<img alt="Bingo" loading="lazy" width="500" height="150" decoding="async" data-nimg="1" class="GameCard-module-scss-module___lKLXq__gameCardImage" style="color:transparent" src="/assets/brand/bingo-card.svg" />' +
+    '<img alt="Bingo" loading="lazy" width="500" height="150" decoding="async" data-nimg="1" class="GameCard-module-scss-module___lKLXq__gameCardImage" style="color:transparent" src="/assets/brand/bingo-card.jpg" />' +
     "</a></div>";
   return html.slice(0, end) + card + html.slice(end);
 }

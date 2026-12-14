@@ -27,7 +27,7 @@
     var img = link.querySelector("img");
     if (img) {
       img.setAttribute("alt", "Bingo");
-      img.setAttribute("src", "/assets/brand/bingo-card.svg");
+      img.setAttribute("src", "/assets/brand/bingo-card.jpg");
       img.removeAttribute("srcset");
     }
     wrapper.parentElement.insertBefore(clone, wrapper.nextSibling);
