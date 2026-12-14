@@ -1,14 +1,18 @@
 /* Recupera a página do jogo quando a hidratação do app falha:
    lê o catálogo embutido no __NEXT_DATA__, abre a sessão pelo nosso backend e
-   monta o iframe do jogo no lugar do "Jogo não encontrado". */
+   monta o iframe do jogo no lugar do "Jogo não encontrado".
+   Funciona também na navegação interna (SPA/PWA), observando a URL. */
 (function () {
   "use strict";
-  var m = location.pathname.match(/\/cassino\/jogo\/([^/?#]+)/);
-  if (!m) return;
-  var slug = decodeURIComponent(m[1]);
-  var mounted = false;
+  var mountedFor = null;
+  var tryingFor = null;
 
-  function catalogGame() {
+  function currentSlug() {
+    var m = location.pathname.match(/\/cassino\/jogo\/([^/?#]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  function catalogGame(slug) {
     try {
       var nd = JSON.parse(document.getElementById("__NEXT_DATA__").textContent);
       var qs = (nd && nd.props && nd.props.pageProps && nd.props.pageProps.dehydratedState && nd.props.pageProps.dehydratedState.queries) || [];
@@ -60,19 +64,19 @@
 
     box.appendChild(bar);
     box.appendChild(iframe);
-    mounted = true;
   }
 
   function tryRecover() {
-    if (mounted) return;
+    var slug = currentSlug();
+    if (!slug || mountedFor === slug || tryingFor === slug) return;
     var p = fallbackParagraph();
     if (!p) return;
-    var game = catalogGame();
+    var game = catalogGame(slug);
     if (!game) {
       p.textContent = "Este jogo não está mais disponível.";
       return;
     }
-    mounted = true;
+    tryingFor = slug;
     p.textContent = "Abrindo o jogo…";
     fetch("/api/gateway/casino/preinit", {
       method: "POST",
@@ -82,15 +86,16 @@
     })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
+        tryingFor = null;
         if (d && d.launchUrl) {
+          mountedFor = slug;
           mount(game, d.launchUrl, p);
         } else {
-          mounted = false;
           p.textContent = "Não foi possível abrir o jogo. Faça login e tente novamente.";
         }
       })
       .catch(function () {
-        mounted = false;
+        tryingFor = null;
         p.textContent = "Não foi possível abrir o jogo. Tente novamente.";
       });
   }
