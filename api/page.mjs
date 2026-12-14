@@ -420,7 +420,11 @@ export default async function handler(req, res) {
       finalHtml = await patchCasinoLobbyHtml(finalHtml);
       finalHtml = finalHtml.replace(
         /<\/body>/i,
-        '<script defer src="/assets/casino-guard.js?v=1"></script></body>'
+        '<script defer src="/assets/casino-guard.js?v=1"></script>' +
+          (reqPath.startsWith("/cassino/jogo/")
+            ? '<script defer src="/assets/casino-game-fix.js?v=1"></script>'
+            : "") +
+          "</body>"
       );
     }
     return send(res, 200, finalHtml, "text/html; charset=utf-8", {
