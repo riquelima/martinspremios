@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getWithdrawPageData } from "../lib/supabase-backend.mjs";
+import { getWithdrawPageData, getFazendinhaCatalog } from "../lib/supabase-backend.mjs";
 import { listSysGames, sysConfigured, toLobbyCatalog } from "../lib/casino.mjs";
 import {
   absolutizeBrandUrl,
@@ -226,6 +226,18 @@ function replaceFirstJsonValue(text, key, value, want) {
   }
 }
 
+// Troca o catálogo capturado da fazendinha (HTML ou JSON) pelo atual,
+// com as rifas criadas no admin.
+async function patchFazendinhaText(text) {
+  try {
+    const merged = await getFazendinhaCatalog();
+    if (!merged || !Array.isArray(merged.days)) return text;
+    return replaceFirstJsonValue(text, "days", merged.days, "array");
+  } catch {
+    return text;
+  }
+}
+
 async function patchCasinoLobbyHtml(html) {
   if (!sysConfigured()) return html;
   let sysGames;
@@ -397,7 +409,8 @@ export default async function handler(req, res) {
           text = mergeNextData(text, fs.readFileSync(htmlFile, "utf8"));
         }
       }
-      const patched = await patchCasinoLobbyData(text);
+      let patched = await patchCasinoLobbyData(text);
+      if (rest.includes("fazendinha")) patched = await patchFazendinhaText(patched);
       return send(
         res,
         200,
@@ -442,6 +455,8 @@ export default async function handler(req, res) {
       finalHtml = patchSportsData(finalHtml, req);
     } else if (reqPath === "/loterias/bichos-atrasados" || reqPath.startsWith("/loterias/bichos-atrasados/")) {
       finalHtml = patchBichoPage(finalHtml);
+    } else if (reqPath === "/loterias/fazendinha" || reqPath.startsWith("/loterias/fazendinha/")) {
+      finalHtml = await patchFazendinhaText(finalHtml);
     }
     if (reqPath === "/" || reqPath === "/index.html") {
       finalHtml = addBingoCard(finalHtml).replace(
