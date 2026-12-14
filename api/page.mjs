@@ -391,6 +391,15 @@ export default async function handler(req, res) {
     }
   }
 
+  // A tela de bingo do clone não tem backend; os jogos de bingo vêm do agregador,
+  // dentro do cassino. Encaminha /bingo para a categoria correspondente.
+  if (reqPath === "/bingo" || reqPath.startsWith("/bingo/")) {
+    return send(res, 302, "", "text/plain; charset=utf-8", {
+      Location: "/cassino/categorias/bingo",
+      "Cache-Control": "no-store",
+    });
+  }
+
   const pageFile = resolvePageFile(reqPath, authed, DATA_DIR);
   if (pageFile) {
     const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() || (process.env.VERCEL ? "https" : "http");
@@ -421,7 +430,9 @@ export default async function handler(req, res) {
       finalHtml = await patchCasinoLobbyHtml(finalHtml);
       finalHtml = finalHtml.replace(
         /<\/body>/i,
-        '<script defer src="/assets/casino-guard.js?v=1"></script><script defer src="/assets/casino-game-fix.js?v=2"></script></body>'
+        '<script defer src="/assets/casino-guard.js?v=1"></script><script defer src="/assets/casino-game-fix.js?v=2"></script>' +
+          (reqPath.startsWith("/cassino/categorias/") ? '<script defer src="/assets/casino-category-fix.js?v=1"></script>' : "") +
+          "</body>"
       );
     }
     return send(res, 200, finalHtml, "text/html; charset=utf-8", {

@@ -89,6 +89,14 @@
       var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
       if (!a) return;
       var href = a.getAttribute("href");
+      // Bingo: os jogos vêm do agregador dentro do cassino.
+      var bingoPath = String(href || "").split("?")[0].split("#")[0];
+      if (bingoPath === "/bingo" || bingoPath.indexOf("/bingo/") === 0) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        location.href = "/cassino/categorias/bingo";
+        return;
+      }
       if (!isBlocked(href)) return;
       ev.preventDefault();
       ev.stopImmediatePropagation();
