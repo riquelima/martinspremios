@@ -876,11 +876,18 @@
     } catch (e) { toast(e.message, true); }
   }
   async function wdAction(decision, id) {
-    const msg = decision === "approve" ? "Marcar este saque como PAGO? O PIX deve ter sido enviado." : "Recusar e devolver o valor ao saldo do jogador?";
+    const msg = decision === "approve"
+      ? "Pagar este saque pela Efí? O PIX será enviado agora para a chave do jogador."
+      : "Recusar e devolver o valor ao saldo do jogador?";
     if (!confirm(msg)) return;
     try {
-      await post("/admin/withdrawals/decision", { id: Number(id), decision });
-      toast(decision === "approve" ? "Saque marcado como pago" : "Saque recusado e estornado");
+      const r = await post("/admin/withdrawals/decision", { id: Number(id), decision });
+      if (decision === "approve") {
+        const e2e = r && r.payout && r.payout.endToEndId;
+        toast(e2e ? "PIX enviado · E2E " + e2e : "Saque marcado como pago");
+      } else {
+        toast("Saque recusado e estornado");
+      }
       loadWithdrawals();
       loadOverview();
     } catch (e) { toast(e.message, true); }
