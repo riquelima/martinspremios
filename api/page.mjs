@@ -446,6 +446,7 @@ export default async function handler(req, res) {
               (reqPath.startsWith("/resultados") ? '<script defer src="/assets/caixa-results.js?v=1"></script>' : "") +
               (reqPath.startsWith("/esportes") ? '<script defer src="/assets/sports-betby.js?v=1"></script>' : "") +
               (reqPath.startsWith("/saque") ? '<script defer src="/assets/withdraw-live.js?v=1"></script>' : "") +
+              (reqPath.startsWith("/loterias/fazendinha") ? '<script defer src="/assets/fazendinha-auto.js?v=1"></script>' : "") +
               "</body>"
           )
         : html;
