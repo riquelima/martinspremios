@@ -463,7 +463,7 @@ export default async function handler(req, res) {
     if (reqPath === "/" || reqPath === "/index.html") {
       finalHtml = addBingoCard(finalHtml).replace(
         /<\/body>/i,
-        '<script defer src="/assets/home-bingo.js?v=1"></script></body>'
+        '<script defer src="/assets/home-bingo.js?v=2"></script></body>'
       );
     }
     if (reqPath === "/cassino" || reqPath.startsWith("/cassino/")) {

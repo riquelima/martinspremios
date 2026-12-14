@@ -11,8 +11,16 @@
     return null;
   }
 
+  var BANNER = "/assets/brand/bingo-card.jpg";
+
   function insert() {
-    if (document.querySelector("[data-bd-bingo]")) return;
+    var existing = document.querySelector("[data-bd-bingo]");
+    if (existing) {
+      // mantém o banner atual mesmo se o card veio de uma versão antiga
+      var eimg = existing.querySelector("img");
+      if (eimg && eimg.getAttribute("src") !== BANNER) eimg.setAttribute("src", BANNER);
+      return;
+    }
     var casino = findCasinoCard();
     if (!casino) return;
     var wrapper = casino.parentElement;
@@ -27,7 +35,7 @@
     var img = link.querySelector("img");
     if (img) {
       img.setAttribute("alt", "Bingo");
-      img.setAttribute("src", "/assets/brand/bingo-card.jpg");
+      img.setAttribute("src", BANNER);
       img.removeAttribute("srcset");
     }
     wrapper.parentElement.insertBefore(clone, wrapper.nextSibling);
