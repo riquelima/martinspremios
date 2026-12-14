@@ -862,7 +862,7 @@
     if (!items.length) return '<div class="empty">Nenhum saque</div>';
     return '<table><thead><tr><th>Data</th><th>Usuário</th><th class="num">Valor</th><th>Chave PIX</th><th>Status</th>' + (compact ? "" : "<th></th>") + "</tr></thead><tbody>" +
       items.map((w) => "<tr><td class=\"muted\">" + dt(w.createdAt) + "</td><td>" + esc(w.userName || w.userId) + "</td><td class=\"num\">" + money(w.amountCents) + "</td><td class=\"mono\">" + esc(w.pixKey || "—") + "</td><td>" + pill(w.status) + "</td>" +
-        (compact ? "" : "<td><div class=\"row\">" + (w.status === "pending" ? "<button class=\"btn btn-sm btn-success\" data-wd-approve=\"" + w.id + "\">Pagar</button><button class=\"btn btn-sm btn-danger\" data-wd-reject=\"" + w.id + "\">Recusar</button>" : "") + "</div></td>") + "</tr>").join("") +
+        (compact ? "" : "<td><div class=\"row\">" + (w.status === "pending" ? "<button class=\"btn btn-sm btn-success\" data-wd-approve=\"" + w.id + "\">Pagar</button><button class=\"btn btn-sm btn-danger\" data-wd-reject=\"" + w.id + "\">Recusar</button>" : "") + "<button class=\"btn btn-sm btn-soft\" data-wd-check=\"" + w.id + "\">Verificar PIX</button>" + "</div></td>") + "</tr>").join("") +
       "</tbody></table>";
   }
   $("#wdFilter").addEventListener("change", loadWithdrawals);
@@ -873,6 +873,7 @@
       $("#withdrawalsTable").innerHTML = withdrawalsTable(r.items, false);
       $("#withdrawalsTable").querySelectorAll("[data-wd-approve]").forEach((b) => b.addEventListener("click", () => wdAction("approve", b.dataset.wdApprove)));
       $("#withdrawalsTable").querySelectorAll("[data-wd-reject]").forEach((b) => b.addEventListener("click", () => wdAction("reject", b.dataset.wdReject)));
+      $("#withdrawalsTable").querySelectorAll("[data-wd-check]").forEach((b) => b.addEventListener("click", () => wdCheckPayout(b.dataset.wdCheck)));
     } catch (e) { toast(e.message, true); }
   }
   async function wdAction(decision, id) {
@@ -890,6 +891,18 @@
       }
       loadWithdrawals();
       loadOverview();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function wdCheckPayout(id) {
+    try {
+      const r = await api("/admin/withdrawals/payout-status?id=" + encodeURIComponent(id));
+      const partes = [
+        "Saque #" + id + ": " + (r.withdrawalStatus || "?"),
+        "PIX: " + (r.pixStatus || "sem status"),
+        r.endToEndId ? "E2E " + r.endToEndId : "sem comprovante",
+      ];
+      toast(partes.join(" · ") + (r.warning ? " - " + r.warning : ""), Boolean(r.warning));
     } catch (e) { toast(e.message, true); }
   }
 
