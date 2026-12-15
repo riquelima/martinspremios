@@ -30,7 +30,7 @@
       "@keyframes bdPulse{0%,100%{opacity:1}50%{opacity:.35}}" +
       ".bd-caixa-scroll{display:flex;gap:10px;overflow-x:auto;padding:0 14px 4px;scrollbar-width:none}" +
       ".bd-caixa-scroll::-webkit-scrollbar{display:none}" +
-      ".bd-caixa-item{flex:0 0 220px;border:1px solid #f2f2f2;border-radius:14px;padding:10px 12px;background:#fafcff}" +
+      ".bd-caixa-item{flex:0 0 220px;border:1px solid #f2f2f2;border-radius:14px;padding:10px 12px;background:#f7fdf9}" +
       ".bd-caixa-item .g-name{font-size:11px;font-weight:900;letter-spacing:.05em}" +
       ".bd-caixa-item .g-date{font-size:10px;color:#808080;margin-top:2px}" +
       ".bd-caixa-item .g-balls{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px}" +
@@ -58,7 +58,7 @@
         '<div class="bd-caixa-scroll">' +
         items
           .map(function (it) {
-            var color = COLORS[it.id] || "#2b7fff";
+            var color = COLORS[it.id] || "#16a34a";
             var balls = (it.numbers || [])
               .map(function (n) {
                 return '<span class="g-ball" style="background:' + color + '">' + String(n).padStart(2, "0") + "</span>";

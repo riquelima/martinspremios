@@ -271,6 +271,23 @@ async function patchCasinoLobbyHtml(html) {
   return out;
 }
 
+// Tema verde da Banca Diamante: sobrescreve a paleta azul do clone.
+export const THEME_CSS =
+  ":root{" +
+  "--brand-5:#04240f;--brand-10:#052e16;--brand-20:#14532d;--brand-30:#166534;" +
+  "--brand-40:#15803d;--brand-50:#16a34a;--brand-60:#22c55e;--brand-70:#4ade80;" +
+  "--brand-80:#bbf7d0;--brand-90:#dcfce7;--brand-95:#f0fdf4;" +
+  "--brand-5-contrast:#ffffff;--brand-10-contrast:#ffffff;--brand-20-contrast:#ffffff;" +
+  "--brand-30-contrast:#ffffff;--brand-40-contrast:#ffffff;--brand-50-contrast:#ffffff;" +
+  "--brand-60-contrast:#052e16;--brand-70-contrast:#052e16;--brand-80-contrast:#052e16;" +
+  "--brand-90-contrast:#052e16;--brand-95-contrast:#052e16;" +
+  "}";
+
+function injectTheme(html) {
+  if (!html || html.includes('id="bd-theme"')) return html;
+  return html.replace(/<\/head>/i, `<style id="bd-theme">${THEME_CSS}</style></head>`);
+}
+
 // Insere o card de Bingo na home, logo após o card do Cassino.
 function addBingoCard(html) {
   if (!html || html.includes("data-bd-bingo")) return html;
@@ -489,9 +506,12 @@ export default async function handler(req, res) {
           "</body>"
       );
     }
-    return send(res, 200, finalHtml, "text/html; charset=utf-8", {
-      "Cache-Control": "no-store",
-    });
+    const pageHeaders = { "Cache-Control": "no-store" };
+    // ?reset=1 limpa o cache do site no navegador (uma vez), tirando imagens antigas presas.
+    if (url.searchParams.get("reset") === "1") {
+      pageHeaders["Clear-Site-Data"] = '"cache"';
+    }
+    return send(res, 200, injectTheme(finalHtml), "text/html; charset=utf-8", pageHeaders);
   }
 
   // Fallback for static files if invoked directly without CDN hit

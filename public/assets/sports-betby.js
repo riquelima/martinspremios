@@ -18,7 +18,7 @@
     wrap.style.cssText = "position:fixed;inset:0;z-index:70;background:#0b1020;display:flex;flex-direction:column";
 
     var bar = document.createElement("div");
-    bar.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;background:#111a33;color:#fff;font:600 13px system-ui";
+    bar.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;background:#052e16;color:#fff;font:600 13px system-ui";
     var back = document.createElement("button");
     back.type = "button";
     back.setAttribute("aria-label", "Voltar");
@@ -57,7 +57,7 @@
     var b = document.createElement("button");
     b.type = "button";
     b.textContent = "Voltar";
-    b.style.cssText = "padding:10px 18px;border-radius:10px;border:0;background:#2b7fff;color:#fff;font-weight:700;cursor:pointer";
+    b.style.cssText = "padding:10px 18px;border-radius:10px;border:0;background:#16a34a;color:#fff;font-weight:700;cursor:pointer";
     b.addEventListener("click", function () { location.href = "/"; });
     box.appendChild(p);
     box.appendChild(b);

@@ -25,12 +25,12 @@
     if (overlay || document.getElementById("bd-prize-splash")) return;
     overlay = document.createElement("div");
     overlay.id = "bd-prize-splash";
-    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:#04081a";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:#04240f";
     var frame = document.createElement("iframe");
     frame.src =
       "/splash?prize=" + encodeURIComponent(String(prize.prizeCents || 0)) +
       "&ticket=" + encodeURIComponent(String(prize.ticketNumber || ""));
-    frame.style.cssText = "width:100%;height:100%;border:0;display:block;background:#04081a";
+    frame.style.cssText = "width:100%;height:100%;border:0;display:block;background:#04240f";
     frame.setAttribute("title", "Você ganhou!");
     overlay.appendChild(frame);
     document.body.appendChild(overlay);

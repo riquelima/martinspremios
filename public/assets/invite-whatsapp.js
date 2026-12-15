@@ -13,9 +13,9 @@
       ".bd-wa-card h3{margin:0 0 4px;font-size:16px;color:#333}" +
       ".bd-wa-card p{margin:0 0 12px;font-size:13px;color:#808080;line-height:1.4}" +
       ".bd-wa-card img{width:170px;height:170px;border-radius:12px;border:1px solid #f2f2f2;background:#fff}" +
-      ".bd-wa-url{display:block;margin:12px 0;font-size:12px;color:#2b7fff;word-break:break-all;text-decoration:none}" +
-      ".bd-wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 16px;border-radius:12px;background:#2b7fff;color:#fff;font-weight:700;font-size:14px;text-decoration:none;border:none;cursor:pointer}" +
-      ".bd-wa-btn:active{background:#1447e6}" +
+      ".bd-wa-url{display:block;margin:12px 0;font-size:12px;color:#16a34a;word-break:break-all;text-decoration:none}" +
+      ".bd-wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 16px;border-radius:12px;background:#16a34a;color:#fff;font-weight:700;font-size:14px;text-decoration:none;border:none;cursor:pointer}" +
+      ".bd-wa-btn:active{background:#166534}" +
       ".bd-wa-note{font-size:11px;color:#b3b3b3;margin-top:8px}";
     document.head.appendChild(st);
   }

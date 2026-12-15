@@ -82,7 +82,7 @@
     chip.setAttribute("data-bd-balance-chip", "1");
     chip.style.cssText =
       "display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 16px 0;padding:12px 14px;" +
-      "background:#eff6ff;border:1px solid #dbeafe;border-radius:14px;font-size:13px;color:#155dfc;font-weight:700";
+      "background:#f0fdf4;border:1px solid #dcfce7;border-radius:14px;font-size:13px;color:#15803d;font-weight:700";
     chip.innerHTML = '<span>Saldo disponível</span><span data-bd-balance>' + (lastCents === null ? "…" : fmt(lastCents)) + "</span>";
     main.insertBefore(chip, main.firstElementChild ? main.firstElementChild.nextSibling : null);
   }

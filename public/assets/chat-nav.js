@@ -129,7 +129,7 @@
     }
     var pill = document.createElement("span");
     pill.style.cssText =
-      "position:absolute;pointer-events:none;border-radius:9999px;background:#dbeafe;z-index:0;" +
+      "position:absolute;pointer-events:none;border-radius:9999px;background:#dcfce7;z-index:0;" +
       "left:" + (from.left - nr.left) + "px;top:" + (from.top - nr.top) + "px;" +
       "width:" + from.width + "px;height:" + from.height + "px";
     nav.appendChild(pill);

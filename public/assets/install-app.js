@@ -57,13 +57,13 @@
     st.textContent =
       ".bd-install{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:950;max-width:448px;margin-inline:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid #e5e5e5;border-radius:16px;box-shadow:0 10px 30px rgba(21,87,192,.16);font-family:inherit;animation:bdInstallIn .3s cubic-bezier(.34,1.35,.64,1) both}" +
       "@keyframes bdInstallIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}" +
-      ".bd-install-logo{width:42px;height:42px;flex:none;border-radius:12px;background:#eff6ff;border:1px solid #dbeafe;overflow:hidden}" +
+      ".bd-install-logo{width:42px;height:42px;flex:none;border-radius:12px;background:#f0fdf4;border:1px solid #dcfce7;overflow:hidden}" +
       ".bd-install-logo img{width:100%;height:100%;object-fit:contain}" +
       ".bd-install-text{flex:1;min-width:0;line-height:1.25}" +
       ".bd-install-text b{display:block;font-size:14px;color:#333}" +
       ".bd-install-text span{display:block;font-size:11px;color:#808080;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-      ".bd-install-btn{border:none;background:#2b7fff;color:#fff;font-weight:700;font-size:13px;padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}" +
-      ".bd-install-btn:active{background:#1447e6}" +
+      ".bd-install-btn{border:none;background:#16a34a;color:#fff;font-weight:700;font-size:13px;padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}" +
+      ".bd-install-btn:active{background:#166534}" +
       ".bd-install-x{width:28px;height:28px;flex:none;border:none;background:none;color:#808080;font-size:18px;line-height:1;cursor:pointer;border-radius:50%}" +
       ".bd-install-x:active{background:#f2f2f2}" +
       ".bd-install-overlay{position:fixed;inset:0;z-index:5000;background:rgba(10,20,40,.45);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .2s}" +
@@ -74,12 +74,12 @@
       ".bd-install-modal p{margin:0 0 16px;font-size:13px;color:#808080;text-align:center;line-height:1.4}" +
       ".bd-install-step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #f2f2f2}" +
       ".bd-install-step:first-of-type{border-top:none}" +
-      ".bd-install-step .n{width:26px;height:26px;flex:none;border-radius:50%;background:#dbeafe;color:#1447e6;font-weight:800;font-size:13px;display:grid;place-items:center}" +
+      ".bd-install-step .n{width:26px;height:26px;flex:none;border-radius:50%;background:#dcfce7;color:#166534;font-weight:800;font-size:13px;display:grid;place-items:center}" +
       ".bd-install-step .t{font-size:13.5px;color:#333;line-height:1.4}" +
-      ".bd-install-step .t b{color:#1447e6}" +
+      ".bd-install-step .t b{color:#166534}" +
       ".bd-install-step svg{vertical-align:-3px;margin:0 2px}" +
-      ".bd-install-ok{margin-top:14px;width:100%;padding:13px 16px;border:none;border-radius:12px;background:#2b7fff;color:#fff;font-weight:700;font-size:14px;cursor:pointer}" +
-      ".bd-install-ok:active{background:#1447e6}";
+      ".bd-install-ok{margin-top:14px;width:100%;padding:13px 16px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-weight:700;font-size:14px;cursor:pointer}" +
+      ".bd-install-ok:active{background:#166534}";
     document.head.appendChild(st);
   }
 

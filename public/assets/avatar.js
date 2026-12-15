@@ -50,7 +50,7 @@
       '<circle cx="12" cy="13" r="4"/></svg>';
     btn.style.cssText =
       "position:absolute;right:-3px;bottom:-3px;width:28px;height:28px;border-radius:50%;" +
-      "background:#2b7fff;color:#fff;border:2px solid #fff;display:grid;place-items:center;" +
+      "background:#16a34a;color:#fff;border:2px solid #fff;display:grid;place-items:center;" +
       "cursor:pointer;z-index:3;padding:0;box-shadow:0 2px 8px rgba(21,87,192,.35)";
     btn.addEventListener("click", function (ev) {
       ev.preventDefault();

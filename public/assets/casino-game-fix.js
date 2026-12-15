@@ -41,7 +41,7 @@
     box.style.gap = "0";
 
     var bar = document.createElement("div");
-    bar.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;background:#111a33;color:#fff;font:600 13px system-ui;width:100%;box-sizing:border-box";
+    bar.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;background:#052e16;color:#fff;font:600 13px system-ui;width:100%;box-sizing:border-box";
     var back = document.createElement("button");
     back.type = "button";
     back.setAttribute("aria-label", "Voltar");
