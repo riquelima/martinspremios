@@ -518,6 +518,16 @@
           </div>
           <div class="table-wrap" id="withdrawalsTable"></div>
         </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Aprovação automática</h3><span class="muted" id="autoLimitCurrent"></span></div>
+          <div class="panel-body pad">
+            <div class="row">
+              <input class="search" id="autoLimit" inputmode="decimal" placeholder="300,00" style="max-width:160px" />
+              <button class="btn btn-primary btn-sm" id="autoLimitSave">Salvar limite</button>
+              <span class="muted">Saques até esse valor são aprovados e pagos automaticamente. Acima, o admin decide.</span>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- TICKETS -->
@@ -857,6 +867,24 @@
   }
 
   /* ---------- withdrawals ---------- */
+  async function loadAutoLimit() {
+    try {
+      const r = await api("/admin/withdrawals/auto-limit");
+      $("#autoLimit").value = centsToReais(r.cents);
+      $("#autoLimitCurrent").textContent = "Atual: " + money(r.cents);
+    } catch (e) { /* seção ainda carrega */ }
+  }
+
+  $("#autoLimitSave").addEventListener("click", async () => {
+    const cents = reaisToCents($("#autoLimit").value);
+    if (cents == null || cents < 0) return toast("Valor inválido", true);
+    try {
+      await post("/admin/withdrawals/auto-limit", { cents });
+      toast("Limite de aprovação automática atualizado");
+      loadAutoLimit();
+    } catch (e) { toast(e.message, true); }
+  });
+
   function withdrawalsTable(items, compact) {
     items = items || [];
     if (!items.length) return '<div class="empty">Nenhum saque</div>';
@@ -867,6 +895,7 @@
   }
   $("#wdFilter").addEventListener("change", loadWithdrawals);
   async function loadWithdrawals() {
+    loadAutoLimit();
     try {
       const st = $("#wdFilter").value;
       const r = await api("/admin/withdrawals" + (st ? "?status=" + st : ""));
