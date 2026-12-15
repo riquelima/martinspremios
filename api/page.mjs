@@ -508,8 +508,9 @@ export default async function handler(req, res) {
     }
     const pageHeaders = { "Cache-Control": "no-store" };
     // ?reset=1 limpa o cache do site no navegador (uma vez), tirando imagens antigas presas.
+    // "storage" apaga dados locais e service worker (mantém cookies/login).
     if (url.searchParams.get("reset") === "1") {
-      pageHeaders["Clear-Site-Data"] = '"cache"';
+      pageHeaders["Clear-Site-Data"] = '"cache", "storage"';
     }
     return send(res, 200, injectTheme(finalHtml), "text/html; charset=utf-8", pageHeaders);
   }
