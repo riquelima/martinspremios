@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getWithdrawPageData, getFazendinhaCatalog } from "../lib/supabase-backend.mjs";
+import { getWithdrawPageData, getFazendinhaCatalog, getPopularGamesMerged } from "../lib/supabase-backend.mjs";
 import { listSysGames, sysConfigured, toLobbyCatalog } from "../lib/casino.mjs";
 import {
   absolutizeBrandUrl,
@@ -238,6 +238,17 @@ async function patchFazendinhaText(text) {
   }
 }
 
+// Aplica as regras de premiação do bicho (editadas no admin) no catálogo embutido.
+async function patchPopularPayouts(text) {
+  try {
+    const games = await getPopularGamesMerged();
+    if (!Array.isArray(games) || !games.length) return text;
+    return replaceFirstJsonValue(text, "games", games, "array");
+  } catch {
+    return text;
+  }
+}
+
 async function patchCasinoLobbyHtml(html) {
   if (!sysConfigured()) return html;
   let sysGames;
@@ -411,6 +422,7 @@ export default async function handler(req, res) {
       }
       let patched = await patchCasinoLobbyData(text);
       if (rest.includes("fazendinha")) patched = await patchFazendinhaText(patched);
+      if (rest.includes("loterias/popular") || rest.includes("cotacoes")) patched = await patchPopularPayouts(patched);
       return send(
         res,
         200,
@@ -459,6 +471,8 @@ export default async function handler(req, res) {
       finalHtml = patchBichoPage(finalHtml);
     } else if (reqPath === "/loterias/fazendinha" || reqPath.startsWith("/loterias/fazendinha/")) {
       finalHtml = await patchFazendinhaText(finalHtml);
+    } else if (reqPath === "/loterias/popular" || reqPath.startsWith("/loterias/popular/") || reqPath.startsWith("/cotacoes")) {
+      finalHtml = await patchPopularPayouts(finalHtml);
     }
     if (reqPath === "/" || reqPath === "/index.html") {
       finalHtml = addBingoCard(finalHtml).replace(

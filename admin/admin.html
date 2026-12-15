@@ -1367,6 +1367,8 @@
       toast("Liquidação rodada: " + ((r.results || []).length) + " bilhete(s) analisado(s)");
       renderBicho();
     },
+    "bp-save": (gameId) => saveBichoPayouts(gameId),
+    "bp-reset": (gameId) => resetBichoPayouts(gameId),
     "catalog-search": () => loadCatalog(),
     "catalog-toggle": (gameId, el) => toggleGame(gameId, el.dataset.disabled === "1"),
     "limit-search": () => loadLimits(),
@@ -1527,7 +1529,8 @@
       "</div></div>" +
       '<div class="kpis" id="bichoKpis"></div>' +
       '<div class="panel"><div class="panel-head"><h3>Bilhetes do dia</h3></div><div class="table-wrap" id="bichoTickets"></div></div>' +
-      '<div class="panel"><div class="panel-head"><h3>Liquidações</h3></div><div class="table-wrap" id="bichoSettlements"></div></div>';
+      '<div class="panel"><div class="panel-head"><h3>Liquidações</h3></div><div class="table-wrap" id="bichoSettlements"></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Regras de premiação</h3><span class="muted">quanto cada aposta paga</span></div><div class="panel-body pad" id="bpBox"><div class="empty">Carregando…</div></div></div>';
     const date = $("#bichoDate").value;
     const r = await api("/admin/bicho" + (date ? "?date=" + encodeURIComponent(date) : ""));
     dynState.bichoDate = r.date;
@@ -1552,6 +1555,7 @@
         "</td><td>" + pill(t.status) + "</td><td>" + esc(t.extraction || "—") + "</td><td class=\"muted\">" + dt(t.created_at) + "</td></tr>",
       "Nenhum bilhete no dia"
     );
+    loadBichoPayouts().catch(() => {});
     $("#bichoSettlements").innerHTML = grid(
       ["Quando", "Bilhete", "Extração", "Prêmio"],
       r.settlements,
@@ -1560,6 +1564,64 @@
         "</td><td>" + dt(s.extraction_time) + "</td><td class=\"num\">" + money(s.prize_cents) + "</td></tr>",
       "Nenhuma liquidação no dia"
     );
+  }
+
+  /* ---------- Regras de premiação do bicho ---------- */
+  let bpState = { games: [], overrides: {} };
+
+  async function loadBichoPayouts() {
+    const r = await api("/admin/bicho/payouts");
+    bpState = { games: r.games || [], overrides: r.overrides || {} };
+    renderBichoPayouts();
+  }
+
+  function renderBichoPayouts() {
+    const box = $("#bpBox");
+    if (!box) return;
+    if (!bpState.games.length) {
+      box.innerHTML = '<div class="empty">Sem modalidades no catálogo</div>';
+      return;
+    }
+    const sel = $("#bpGame");
+    const chosen = sel ? Number(sel.value) : Number(bpState.games[0].gameId);
+    const game = bpState.games.find((g) => Number(g.gameId) === chosen) || bpState.games[0];
+    const bands = Array.isArray(game.prizes) ? game.prizes : [];
+    const ajustada = Boolean(bpState.overrides[String(game.gameId)]);
+    box.innerHTML =
+      '<div class="form-grid">' +
+      '<div class="field"><label>Modalidade</label><select id="bpGame">' +
+      bpState.games.map((g) => '<option value="' + g.gameId + '"' + (Number(g.gameId) === Number(game.gameId) ? " selected" : "") + ">" + esc(g.name) + "</option>").join("") +
+      "</select></div>" +
+      '<div class="field"><label>Multiplicador base</label><input id="bpBase" inputmode="numeric" value="' + esc(game.multiplier) + '"></div>' +
+      "</div>" +
+      '<div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Faixa</th><th>Código</th><th>Paga (x)</th></tr></thead><tbody>' +
+      (bands.length
+        ? bands.map((b) => "<tr><td>" + esc(b.label) + '</td><td class="mono">' + esc(b.value) + '</td><td><input data-band="' + esc(b.value) + '" inputmode="numeric" value="' + esc(b.multiplier) + '" style="max-width:110px;padding:8px 10px;border:1px solid var(--stroke);border-radius:10px"></td></tr>').join("")
+        : '<tr><td colspan="3" class="muted">Esta modalidade usa só o multiplicador base.</td></tr>') +
+      "</tbody></table></div>" +
+      '<div class="row" style="margin-top:12px"><button class="btn btn-primary btn-sm" data-dyn="bp-save:' + game.gameId + '">Salvar</button>' +
+      '<button class="btn btn-sm" data-dyn="bp-reset:' + game.gameId + '">Restaurar padrão</button>' +
+      '<span class="muted">' + (ajustada ? "Regra personalizada" : "Regra do catálogo") + " · vale para liquidações após salvar</span></div>";
+    $("#bpGame").addEventListener("change", renderBichoPayouts);
+  }
+
+  async function saveBichoPayouts(gameId) {
+    const prizes = {};
+    document.querySelectorAll("[data-band]").forEach((inp) => {
+      const v = Number(inp.value);
+      if (Number.isFinite(v) && v > 0) prizes[inp.dataset.band] = v;
+    });
+    const multiplier = Number($("#bpBase").value);
+    await post("/admin/bicho/payouts", { gameId: Number(gameId), multiplier, prizes });
+    toast("Regras salvas");
+    await loadBichoPayouts();
+  }
+
+  async function resetBichoPayouts(gameId) {
+    if (!confirm("Voltar esta modalidade para a tabela padrão do catálogo?")) return;
+    await post("/admin/bicho/payouts", { gameId: Number(gameId), reset: true });
+    toast("Regra restaurada");
+    await loadBichoPayouts();
   }
 
   /* ---------- Catálogo ---------- */
