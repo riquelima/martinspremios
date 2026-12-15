@@ -271,15 +271,6 @@ async function patchCasinoLobbyHtml(html) {
   return out;
 }
 
-// Banners das modalidades: a URL ganha versão para o navegador não usar a imagem antiga do cache.
-const HOME_BANNERS_VERSION = "v=3";
-function versionHomeBanners(html) {
-  return String(html || "").replace(
-    /(home_(?:popular|farm|casino|sports|lotteries|jbi|prev_market))(?=["'])/g,
-    `$1?${HOME_BANNERS_VERSION}`
-  );
-}
-
 // Insere o card de Bingo na home, logo após o card do Cassino.
 function addBingoCard(html) {
   if (!html || html.includes("data-bd-bingo")) return html;
@@ -483,7 +474,6 @@ export default async function handler(req, res) {
     } else if (reqPath === "/loterias/popular" || reqPath.startsWith("/loterias/popular/") || reqPath.startsWith("/cotacoes")) {
       finalHtml = await patchPopularPayouts(finalHtml);
     }
-    finalHtml = versionHomeBanners(finalHtml);
     if (reqPath === "/" || reqPath === "/index.html") {
       finalHtml = addBingoCard(finalHtml).replace(
         /<\/body>/i,
