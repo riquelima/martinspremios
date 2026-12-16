@@ -151,6 +151,12 @@ function main() {
     copyFileEnsuringDir(sportsSrc, path.join(VERCEL_SERVER_DATA, "_sports.html"));
     serverCount++;
   }
+  // catálogo local também disponível para as funções (o includeFiles só cobre .vercel_server_data)
+  const seedSrc = path.join(ROOT, "lib", "catalog-seed.json");
+  if (fs.existsSync(seedSrc)) {
+    copyFileEnsuringDir(seedSrc, path.join(VERCEL_SERVER_DATA, "_catalog-seed.json"));
+  }
+
   const instantSrc = path.join(ROOT, "instant", "instant.html");
   if (fs.existsSync(instantSrc)) {
     copyFileEnsuringDir(instantSrc, path.join(VERCEL_SERVER_DATA, "_instant.html"));
