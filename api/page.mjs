@@ -252,7 +252,8 @@ async function patchPopularPayouts(text) {
       out = replaceFirstJsonValue(out, "extractionsByDate", extractions.extractionsByDate, "object");
     }
     return out;
-  } catch {
+  } catch (err) {
+    console.error("patchPopularPayouts falhou:", err && (err.stack || err.message || err));
     return text;
   }
 }
