@@ -12,7 +12,38 @@
     return document.querySelector("nav[aria-label='Navegação principal']") || document.querySelector("nav");
   }
 
+  // O app não conhece a rota /chat: marcamos o item como selecionado (pílula + cor)
+  // usando as mesmas classes do menu, derivadas do próprio item.
+  function setSelected(chat, on) {
+    var btnCls = Array.prototype.find.call(chat.classList, function (c) { return /__menuButton$/.test(c); });
+    if (!btnCls) return;
+    var prefix = btnCls.replace(/__menuButton$/, "");
+    var SEL = prefix + "__selected";
+    var IND = prefix + "__activeIndicator";
+    if (on) {
+      if (!chat.classList.contains(SEL)) chat.classList.add(SEL);
+      chat.setAttribute("aria-current", "page");
+      if (!chat.querySelector("." + CSS.escape(IND))) {
+        var span = document.createElement("span");
+        span.className = IND;
+        chat.insertBefore(span, chat.firstChild);
+      }
+    } else {
+      chat.classList.remove(SEL);
+      chat.removeAttribute("aria-current");
+      var ind = chat.querySelector("." + CSS.escape(IND));
+      if (ind) ind.remove();
+    }
+  }
+
+  var animating = false;
+  function syncSelected(chat) {
+    if (animating) return;
+    setSelected(chat, location.pathname.indexOf("/chat") === 0);
+  }
+
   function syncChatLabel(chat) {
+    syncSelected(chat);
     var nav = chat.parentElement;
     if (!nav) return;
     var ref = Array.prototype.find.call(
@@ -93,6 +124,15 @@
     chat.addEventListener("click", function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       e.preventDefault();
+      // marca o Chat como selecionado durante a transição, como nos demais itens
+      animating = true;
+      setSelected(chat, true);
+      var oldSel = nav.querySelector('[class*="menuButton"][class*="__selected"]');
+      if (oldSel && oldSel !== chat) {
+        Array.prototype.slice.call(oldSel.classList).forEach(function (c) {
+          if (/__selected$/.test(c)) oldSel.classList.remove(c);
+        });
+      }
       animateToChat(chat, function () {
         location.href = "/chat";
       });
