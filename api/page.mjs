@@ -242,18 +242,16 @@ async function patchFazendinhaText(text) {
 async function patchPopularPayouts(text) {
   try {
     const games = await getPopularGamesMerged();
-    if (!Array.isArray(games) || !games.length) return text + "<!--bdpop:sem-games:" + (Array.isArray(games) ? games.length : "nao-array") + "-->";
+    if (!Array.isArray(games) || !games.length) return text;
     // A página de apostas usa "games"; a de cotações usa "popularGames".
     let out = replaceFirstJsonValue(text, "popularGames", games, "array");
     if (out === text) out = replaceFirstJsonValue(text, "games", games, "array");
     // só datas de hoje em diante
     const extractions = await getPopularExtractions();
-    console.log("bd-pop debug:", JSON.stringify({ games: games.length, datas: Object.keys(extractions?.extractionsByDate || {}), antesTem: out.includes('"extractionsByDate"') }));
     if (extractions && extractions.extractionsByDate) {
       out = replaceFirstJsonValue(out, "extractionsByDate", extractions.extractionsByDate, "object");
     }
-    console.log("bd-pop depois:", JSON.stringify({ datas: Object.keys(extractions?.extractionsByDate || {}), depoisTem: out.includes('"extractionsByDate"') }));
-    return out + "<!--bdpop:" + Object.keys(extractions?.extractionsByDate || {}).length + "-->";
+    return out;
   } catch (err) {
     console.error("patchPopularPayouts falhou:", err && (err.stack || err.message || err));
     return text + "<!--bdpop:err-->";
@@ -568,7 +566,6 @@ export default async function handler(req, res) {
       pageHeaders["Clear-Site-Data"] = '"cache", "storage"';
     }
     finalHtml = mirrorBanners(finalHtml, origin);
-    finalHtml += "<!--bdpath:" + reqPath + "-->";
     return send(res, 200, injectTheme(applyBrandGreen(finalHtml)), "text/html; charset=utf-8", pageHeaders);
   }
 
