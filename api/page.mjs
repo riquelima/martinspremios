@@ -568,6 +568,7 @@ export default async function handler(req, res) {
       pageHeaders["Clear-Site-Data"] = '"cache", "storage"';
     }
     finalHtml = mirrorBanners(finalHtml, origin);
+    finalHtml += "<!--bdpath:" + reqPath + "-->";
     return send(res, 200, injectTheme(applyBrandGreen(finalHtml)), "text/html; charset=utf-8", pageHeaders);
   }
 
