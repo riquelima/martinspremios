@@ -69,6 +69,17 @@
     if (/\/api\/gateway\/(wallet|user\/wallet)/.test(url) && String((init && init.method) || "GET").toUpperCase() !== "GET") {
       p.then(scheduleRefresh, scheduleRefresh);
     }
+    // Quando a cobrança PIX é confirmada (consulta de status), atualiza o saldo na hora.
+    if (/\/wallet\/deposit\/status/.test(url)) {
+      p.then(function (res) {
+        try {
+          res.clone().json().then(function (d) {
+            var s = JSON.stringify(d || "").toLowerCase();
+            if (/paid|pago|confirmed|confirmado|credited/.test(s)) scheduleRefresh();
+          }).catch(function () {});
+        } catch (e) {}
+      }, function () {});
+    }
     return p;
   };
 
