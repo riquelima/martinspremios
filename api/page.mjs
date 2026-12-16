@@ -243,6 +243,9 @@ async function patchPopularPayouts(text) {
   try {
     const games = await getPopularGamesMerged();
     if (!Array.isArray(games) || !games.length) return text;
+    // A página de apostas usa "games"; a de cotações usa "popularGames".
+    const byPopular = replaceFirstJsonValue(text, "popularGames", games, "array");
+    if (byPopular !== text) return byPopular;
     return replaceFirstJsonValue(text, "games", games, "array");
   } catch {
     return text;
