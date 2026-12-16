@@ -242,7 +242,7 @@ async function patchFazendinhaText(text) {
 async function patchPopularPayouts(text) {
   try {
     const games = await getPopularGamesMerged();
-    if (!Array.isArray(games) || !games.length) return text;
+    if (!Array.isArray(games) || !games.length) return text + "<!--bdpop:sem-games:" + (Array.isArray(games) ? games.length : "nao-array") + "-->";
     // A página de apostas usa "games"; a de cotações usa "popularGames".
     let out = replaceFirstJsonValue(text, "popularGames", games, "array");
     if (out === text) out = replaceFirstJsonValue(text, "games", games, "array");
