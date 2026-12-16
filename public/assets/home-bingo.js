@@ -11,7 +11,7 @@
     return null;
   }
 
-  var BANNER = "/assets/brand/bingo-card.jpg";
+  var BANNER = "/assets/brand/bingo-card-verde.jpg";
 
   function insert() {
     var existing = document.querySelector("[data-bd-bingo]");
