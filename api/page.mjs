@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getWithdrawPageData, getFazendinhaCatalog, getPopularGamesMerged } from "../lib/supabase-backend.mjs";
+import { getWithdrawPageData, getFazendinhaCatalog, getPopularGamesMerged, getPopularExtractions } from "../lib/supabase-backend.mjs";
 import { listSysGames, sysConfigured, toLobbyCatalog } from "../lib/casino.mjs";
 import {
   absolutizeBrandUrl,
@@ -244,9 +244,14 @@ async function patchPopularPayouts(text) {
     const games = await getPopularGamesMerged();
     if (!Array.isArray(games) || !games.length) return text;
     // A página de apostas usa "games"; a de cotações usa "popularGames".
-    const byPopular = replaceFirstJsonValue(text, "popularGames", games, "array");
-    if (byPopular !== text) return byPopular;
-    return replaceFirstJsonValue(text, "games", games, "array");
+    let out = replaceFirstJsonValue(text, "popularGames", games, "array");
+    if (out === text) out = replaceFirstJsonValue(text, "games", games, "array");
+    // só datas de hoje em diante
+    const extractions = await getPopularExtractions();
+    if (extractions && extractions.extractionsByDate) {
+      out = replaceFirstJsonValue(out, "extractionsByDate", extractions.extractionsByDate, "object");
+    }
+    return out;
   } catch {
     return text;
   }
