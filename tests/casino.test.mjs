@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterHiddenProviders, gameImage, isProviderHidden, mapSysGames, pickSportsGame, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
+import { filterHiddenBrands, filterHiddenProviders, gameImage, isProviderHidden, mapSysGames, pickSportsGame, toCents, toLobbyCatalog, toUnits } from "../lib/casino.mjs";
 
 test("toCents converte unidades da moeda em centavos", () => {
   assert.equal(toCents(10), 1000);
@@ -61,6 +61,15 @@ test("esconde provedores desabilitados do catálogo", () => {
     { provider: "Habanero" },
   ]);
   assert.deepEqual(out.map((g) => g.provider), ["Habanero"]);
+});
+
+test("esconde os jogos da marca TADA (AWC ainda não ativada)", () => {
+  const raw = [
+    { id: 1, name: "Jogo TADA", brand: { name: "TADA", brand_id: "tada" } },
+    { id: 2, name: "Sexy Baccarat", brand: { name: "Sexy Baccarat", brand_id: "sexy-baccarat" } },
+    { id: 3, name: "Sem marca", brand: null },
+  ];
+  assert.deepEqual(filterHiddenBrands(raw).map((g) => g.id), [2, 3]);
 });
 
 test("pickSportsGame escolhe o jogo do sportsbook e ignora jogo de cassino com categoria sports", () => {
