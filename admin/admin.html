@@ -905,6 +905,11 @@
         '<button class="btn btn-primary btn-sm" id="wAdd">Adicionar saldo</button>' +
         '<button class="btn btn-sm btn-danger" id="wRemove">Retirar saldo</button>' +
         "</div>" +
+        '<div class="row" style="margin-top:10px">' +
+        '<input class="search" id="wBetLimit" inputmode="decimal" placeholder="Teto por aposta R$" style="max-width:170px" />' +
+        '<button class="btn btn-sm btn-soft" id="wBetLimitSave">Salvar teto por aposta</button>' +
+        '<span class="muted" id="wBetLimitInfo" style="font-size:12px"></span>' +
+        "</div>" +
         '<div class="muted" style="margin-top:6px;font-size:12px">O saldo não pode ficar negativo. Toda alteração fica registrada na auditoria.</div>' +
         "</div></div>" +
         '<div class="panel"><div class="panel-head"><h3>Ajustes recentes</h3></div><div class="table-wrap">' +
@@ -916,6 +921,12 @@
         "</div></div>";
       $("#wAdd").addEventListener("click", () => walletAdjust(1));
       $("#wRemove").addEventListener("click", () => walletAdjust(-1));
+      $("#wBetLimitSave").addEventListener("click", () => saveBetLimit(walletUser.id));
+      try {
+        const lim = await api("/admin/wallet/bet-limit?id=" + encodeURIComponent(walletUser.id));
+        $("#wBetLimit").value = lim.cents ? centsToReais(lim.cents) : "";
+        $("#wBetLimitInfo").textContent = lim.cents ? "Teto atual: " + money(lim.cents) + " por aposta" : "Sem teto por aposta";
+      } catch (e) {}
       $("#wUserPanel").querySelectorAll("[data-wquick]").forEach((b) => b.addEventListener("click", () => { $("#wAmount").value = (Number(b.dataset.wquick) / 100).toFixed(2).replace(".", ","); }));
       $("#wUserPanel").querySelectorAll("[data-wquickneg]").forEach((b) => b.addEventListener("click", () => { $("#wAmount").value = (Number(b.dataset.wquickneg) / 100).toFixed(2).replace(".", ","); }));
     } catch (e) { toast(e.message, true); }
@@ -936,6 +947,17 @@
       });
       toast(sign > 0 ? "Saldo adicionado" : "Saldo retirado");
       openWalletUser(walletUser.id);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function saveBetLimit(userId) {
+    const raw = $("#wBetLimit").value.trim();
+    const cents = raw ? reaisToCents(raw) : 0;
+    if (raw && (cents == null || cents < 0)) return toast("Valor inválido", true);
+    try {
+      const r = await post("/admin/wallet/bet-limit", { userId: Number(userId), cents: cents || 0 });
+      toast(r.cents ? "Teto por aposta: " + money(r.cents) : "Teto por aposta removido");
+      openWalletUser(userId);
     } catch (e) { toast(e.message, true); }
   }
 
