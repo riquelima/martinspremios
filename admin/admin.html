@@ -442,6 +442,7 @@
         <div class="nav-inner">
           <button class="nav-item active" data-section="overview"><span class="ico">🏠</span> Visão geral</button>
           <button class="nav-item" data-section="users"><span class="ico">👥</span> Usuários</button>
+          <button class="nav-item" data-section="wallet"><span class="ico">💳</span> Carteira</button>
           <button class="nav-item" data-section="deposits"><span class="ico">💰</span> Depósitos</button>
           <button class="nav-item" data-section="withdrawals"><span class="ico">💸</span> Saques</button>
           <button class="nav-item" data-section="tickets"><span class="ico">🧾</span> Apostas</button>
@@ -486,6 +487,21 @@
           </div>
           <div class="table-wrap" id="usersTable"></div>
         </div>
+      </section>
+
+      <!-- CARTEIRA -->
+      <section class="section" id="sec-wallet">
+        <div class="panel">
+          <div class="panel-head"><h3>Buscar jogador</h3></div>
+          <div class="panel-body pad">
+            <div class="row">
+              <input class="search" id="wSearch" placeholder="ID, CPF, nome ou e-mail" style="max-width:340px" />
+              <button class="btn btn-primary btn-sm" id="wSearchBtn">Buscar</button>
+            </div>
+            <div class="table-wrap" id="wResults" style="margin-top:12px"><div class="empty">Busque um jogador para ajustar o saldo.</div></div>
+          </div>
+        </div>
+        <div id="wUserPanel"></div>
       </section>
 
       <!-- DEPOSITS -->
@@ -722,7 +738,7 @@
   });
 
   /* ---------- navigation ---------- */
-  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"], chat: ["Chat", "Chat da comunidade"], push: ["Notificações", "Avisos push para todos os usuários"] };
+  const titles = { overview: ["Visão geral", "Resumo do caixa e da operação"], users: ["Usuários", "Jogadores cadastrados"], wallet: ["Carteira", "Adicionar ou retirar saldo de qualquer conta"], deposits: ["Depósitos", "Entradas PIX para conciliação"], withdrawals: ["Saques", "Pedidos de saída PIX"], tickets: ["Apostas", "Bilhetes emitidos"], transactions: ["Transações", "Extrato consolidado"], chat: ["Chat", "Chat da comunidade"], push: ["Notificações", "Avisos push para todos os usuários"] };
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
@@ -744,6 +760,7 @@
     if (sec !== "chat") stopChatPolling();
     if (sec === "overview") loadOverview();
     if (sec === "users") loadUsers();
+    if (sec === "wallet") loadWalletSection();
     if (sec === "deposits") loadDeposits();
     if (sec === "withdrawals") loadWithdrawals();
     if (sec === "tickets") loadTickets();
@@ -835,6 +852,91 @@
     $("#drawerBackdrop").classList.remove("open");
     $("#drawer").classList.remove("open");
     document.body.style.overflow = "";
+  }
+
+  /* ---------- carteira ---------- */
+  let walletUser = null;
+
+  function loadWalletSection() {
+    $("#wSearchBtn").addEventListener("click", searchWalletUsers);
+    $("#wSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") searchWalletUsers(); });
+  }
+
+  async function searchWalletUsers() {
+    const q = $("#wSearch").value.trim();
+    try {
+      const r = await api("/admin/users?limit=20&search=" + encodeURIComponent(q));
+      let items = r.items || [];
+      // a busca do servidor não cobre ID: completa quando for só número
+      if (!items.length && /^\d+$/.test(q)) {
+        try {
+          const one = await api("/admin/user?id=" + q);
+          if (one && one.user) {
+            items = [{ id: one.user.id, name: one.user.name, surname: one.user.surname, cpf: one.user.cpf, balanceCents: one.wallet ? one.wallet.balance_cents : null }];
+          }
+        } catch (e) {}
+      }
+      $("#wResults").innerHTML = items.length
+        ? '<table><thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th class="num">Saldo</th><th></th></tr></thead><tbody>' +
+          items.map((u) => "<tr><td class=\"mono\">" + u.id + "</td><td>" + esc([u.name, u.surname].filter(Boolean).join(" ") || "—") + "</td><td class=\"mono\">" + esc(u.cpf) + "</td><td class=\"num\">" + money(u.balanceCents) + "</td><td><button class=\"btn btn-sm btn-soft\" data-wuser=\"" + u.id + "\">Selecionar</button></td></tr>").join("") +
+          "</tbody></table>"
+        : '<div class="empty">Nenhum jogador encontrado</div>';
+      $("#wResults").querySelectorAll("[data-wuser]").forEach((b) => b.addEventListener("click", () => openWalletUser(b.dataset.wuser)));
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function openWalletUser(id) {
+    try {
+      const r = await api("/admin/user?id=" + encodeURIComponent(id));
+      walletUser = r.user || {};
+      const w = r.wallet || {};
+      const nome = [walletUser.name, walletUser.surname].filter(Boolean).join(" ") || "Usuário " + id;
+      const ajustes = (r.transactions || []).filter((t) => String(t.type) === "adjustment").slice(0, 8);
+      $("#wUserPanel").innerHTML =
+        '<div class="panel"><div class="panel-head"><h3>' + esc(nome) + ' <span class="muted">#' + esc(walletUser.id) + "</span></h3><span class=\"muted\">Saldo: " + money(w.balance_cents) + "</span></div>" +
+        '<div class="panel-body pad">' +
+        '<div class="row" style="margin-bottom:10px">' +
+        [10, 50, 100].map((v) => '<button class="btn btn-sm btn-soft" data-wquick="' + v * 100 + '">+ R$ ' + v + "</button>").join("") +
+        [10, 50].map((v) => '<button class="btn btn-sm" data-wquickneg="' + v * 100 + '">- R$ ' + v + "</button>").join("") +
+        "</div>" +
+        '<div class="row">' +
+        '<input class="search" id="wAmount" inputmode="decimal" placeholder="Valor R$ (ex: 50,00)" style="max-width:180px" />' +
+        '<input class="search" id="wReason" placeholder="Motivo (opcional)" style="max-width:280px" />' +
+        '<button class="btn btn-primary btn-sm" id="wAdd">Adicionar saldo</button>' +
+        '<button class="btn btn-sm btn-danger" id="wRemove">Retirar saldo</button>' +
+        "</div>" +
+        '<div class="muted" style="margin-top:6px;font-size:12px">O saldo não pode ficar negativo. Toda alteração fica registrada na auditoria.</div>' +
+        "</div></div>" +
+        '<div class="panel"><div class="panel-head"><h3>Ajustes recentes</h3></div><div class="table-wrap">' +
+        (ajustes.length
+          ? '<table><thead><tr><th>Data</th><th>Descrição</th><th class="num">Valor</th><th class="num">Saldo após</th></tr></thead><tbody>' +
+            ajustes.map((t) => "<tr><td class=\"muted\">" + dt(t.created_at) + "</td><td>" + esc(t.name || t.description || "Ajuste") + "</td><td class=\"num\">" + money(t.amount_cents) + "</td><td class=\"num\">" + money(t.balance_after_cents) + "</td></tr>").join("") +
+            "</tbody></table>"
+          : '<div class="empty">Nenhum ajuste recente</div>') +
+        "</div></div>";
+      $("#wAdd").addEventListener("click", () => walletAdjust(1));
+      $("#wRemove").addEventListener("click", () => walletAdjust(-1));
+      $("#wUserPanel").querySelectorAll("[data-wquick]").forEach((b) => b.addEventListener("click", () => { $("#wAmount").value = (Number(b.dataset.wquick) / 100).toFixed(2).replace(".", ","); }));
+      $("#wUserPanel").querySelectorAll("[data-wquickneg]").forEach((b) => b.addEventListener("click", () => { $("#wAmount").value = (Number(b.dataset.wquickneg) / 100).toFixed(2).replace(".", ","); }));
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function walletAdjust(sign) {
+    if (!walletUser) return;
+    const raw = $("#wAmount").value.trim();
+    const reais = Number(raw.replace(/\./g, "").replace(",", "."));
+    if (!Number.isFinite(reais) || reais <= 0) return toast("Informe um valor válido", true);
+    const cents = Math.round(reais * 100) * sign;
+    if (sign < 0 && !confirm("Retirar " + money(-cents) + " do saldo de " + (walletUser.name || "usuário") + "?")) return;
+    try {
+      await post("/admin/wallet/adjust", {
+        userId: Number(walletUser.id),
+        amountCents: cents,
+        reason: $("#wReason").value.trim() || (sign > 0 ? "Crédito manual do administrador" : "Débito manual do administrador"),
+      });
+      toast(sign > 0 ? "Saldo adicionado" : "Saldo retirado");
+      openWalletUser(walletUser.id);
+    } catch (e) { toast(e.message, true); }
   }
 
   /* ---------- deposits ---------- */
