@@ -248,9 +248,11 @@ async function patchPopularPayouts(text) {
     if (out === text) out = replaceFirstJsonValue(text, "games", games, "array");
     // só datas de hoje em diante
     const extractions = await getPopularExtractions();
+    console.log("bd-pop debug:", JSON.stringify({ games: games.length, datas: Object.keys(extractions?.extractionsByDate || {}), antesTem: out.includes('"extractionsByDate"') }));
     if (extractions && extractions.extractionsByDate) {
       out = replaceFirstJsonValue(out, "extractionsByDate", extractions.extractionsByDate, "object");
     }
+    console.log("bd-pop depois:", JSON.stringify({ datas: Object.keys(extractions?.extractionsByDate || {}), depoisTem: out.includes('"extractionsByDate"') }));
     return out;
   } catch (err) {
     console.error("patchPopularPayouts falhou:", err && (err.stack || err.message || err));
