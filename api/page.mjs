@@ -305,6 +305,15 @@ const BRAND_BLUE_TO_GREEN = {
   "#dbeafe": "#dcfce7",
   "#eff6ff": "#f0fdf4",
 };
+const ASSET_CDN_RE = /https?:\/\/image\.boxnary\.com/g;
+
+// O app monta URLs de imagem com o CDN original (image.boxnary.com), que serve a
+// arte antiga por cima da nossa. Nos dados servidos, aponta para o nosso espelho.
+function mirrorBanners(text, origin) {
+  if (!text || !origin) return text;
+  return String(text).replace(ASSET_CDN_RE, `${origin}/mirror/image.boxnary.com`);
+}
+
 const BRAND_COLOR_RE = /#(162456|1c398e|193c88|1447e6|155dfc|2b7fff|51a2ff|bdebff|dbeafe|eff6ff)\b/gi;
 function applyBrandGreen(text) {
   return String(text || "").replace(BRAND_COLOR_RE, (h) => BRAND_BLUE_TO_GREEN[h.toLowerCase()] || h);
@@ -475,6 +484,7 @@ export default async function handler(req, res) {
       let patched = applyBrandGreen(await patchCasinoLobbyData(text));
       if (rest.includes("fazendinha")) patched = await patchFazendinhaText(patched);
       if (rest.includes("loterias/popular") || rest.includes("cotacoes")) patched = await patchPopularPayouts(patched);
+      patched = mirrorBanners(patched, origin);
       return send(
         res,
         200,
@@ -547,6 +557,7 @@ export default async function handler(req, res) {
     if (url.searchParams.get("reset") === "1") {
       pageHeaders["Clear-Site-Data"] = '"cache", "storage"';
     }
+    finalHtml = mirrorBanners(finalHtml, origin);
     return send(res, 200, injectTheme(applyBrandGreen(finalHtml)), "text/html; charset=utf-8", pageHeaders);
   }
 
