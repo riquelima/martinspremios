@@ -253,10 +253,10 @@ async function patchPopularPayouts(text) {
       out = replaceFirstJsonValue(out, "extractionsByDate", extractions.extractionsByDate, "object");
     }
     console.log("bd-pop depois:", JSON.stringify({ datas: Object.keys(extractions?.extractionsByDate || {}), depoisTem: out.includes('"extractionsByDate"') }));
-    return out;
+    return out + "<!--bdpop:" + Object.keys(extractions?.extractionsByDate || {}).length + "-->";
   } catch (err) {
     console.error("patchPopularPayouts falhou:", err && (err.stack || err.message || err));
-    return text;
+    return text + "<!--bdpop:err-->";
   }
 }
 
