@@ -378,6 +378,7 @@ export default async function handler(req, res) {
     ? url.searchParams.get("__path") || "/"
     : url.pathname;
   const reqPath = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+  const origin = pageOrigin(req);
 
   // imagens do CDN comum (bichos etc.) vêm do espelho estático
   if (reqPath.startsWith("/cdn/web/common/")) {
