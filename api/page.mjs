@@ -288,6 +288,25 @@ function injectTheme(html) {
   return html.replace(/<\/head>/i, `<style id="bd-theme">${THEME_CSS}</style></head>`);
 }
 
+// A paleta do app também vem nos dados (estilos inline), que vencem o :root do CSS.
+// Substitui o azul pelo verde em qualquer texto servido (HTML ou JSON).
+const BRAND_BLUE_TO_GREEN = {
+  "#162456": "#04240f",
+  "#1c398e": "#052e16",
+  "#193c88": "#14532d",
+  "#1447e6": "#166534",
+  "#155dfc": "#15803d",
+  "#2b7fff": "#16a34a",
+  "#51a2ff": "#22c55e",
+  "#bdebff": "#bbf7d0",
+  "#dbeafe": "#dcfce7",
+  "#eff6ff": "#f0fdf4",
+};
+const BRAND_COLOR_RE = /#(162456|1c398e|193c88|1447e6|155dfc|2b7fff|51a2ff|bdebff|dbeafe|eff6ff)\b/gi;
+function applyBrandGreen(text) {
+  return String(text || "").replace(BRAND_COLOR_RE, (h) => BRAND_BLUE_TO_GREEN[h.toLowerCase()] || h);
+}
+
 // Insere o card de Bingo na home, logo após o card do Cassino.
 function addBingoCard(html) {
   if (!html || html.includes("data-bd-bingo")) return html;
@@ -437,7 +456,7 @@ export default async function handler(req, res) {
           text = mergeNextData(text, fs.readFileSync(htmlFile, "utf8"));
         }
       }
-      let patched = await patchCasinoLobbyData(text);
+      let patched = applyBrandGreen(await patchCasinoLobbyData(text));
       if (rest.includes("fazendinha")) patched = await patchFazendinhaText(patched);
       if (rest.includes("loterias/popular") || rest.includes("cotacoes")) patched = await patchPopularPayouts(patched);
       return send(
@@ -512,7 +531,7 @@ export default async function handler(req, res) {
     if (url.searchParams.get("reset") === "1") {
       pageHeaders["Clear-Site-Data"] = '"cache", "storage"';
     }
-    return send(res, 200, injectTheme(finalHtml), "text/html; charset=utf-8", pageHeaders);
+    return send(res, 200, injectTheme(applyBrandGreen(finalHtml)), "text/html; charset=utf-8", pageHeaders);
   }
 
   // Fallback for static files if invoked directly without CDN hit
