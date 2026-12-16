@@ -151,6 +151,11 @@ function main() {
     copyFileEnsuringDir(sportsSrc, path.join(VERCEL_SERVER_DATA, "_sports.html"));
     serverCount++;
   }
+  const instantSrc = path.join(ROOT, "instant", "instant.html");
+  if (fs.existsSync(instantSrc)) {
+    copyFileEnsuringDir(instantSrc, path.join(VERCEL_SERVER_DATA, "_instant.html"));
+  }
+
   const splashSrc = path.join(ROOT, "splash", "splash-banca-diamante.html");
   if (fs.existsSync(splashSrc)) {
     copyFileEnsuringDir(splashSrc, path.join(VERCEL_SERVER_DATA, "_splash.html"));

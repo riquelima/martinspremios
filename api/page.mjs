@@ -443,6 +443,19 @@ export default async function handler(req, res) {
     }
   }
 
+  // Bicho Instantâneo (nossa página, no lugar da tela capturada do original)
+  if (reqPath === "/loterias/instantaneas" || reqPath === "/loterias/instantaneas/") {
+    const bundledInstant = path.join(DATA_DIR, "_instant.html");
+    const instantPage = fs.existsSync(bundledInstant)
+      ? bundledInstant
+      : path.join(ROOT, "instant", "instant.html");
+    if (fs.existsSync(instantPage)) {
+      return send(res, 200, fs.readFileSync(instantPage), "text/html; charset=utf-8", {
+        "Cache-Control": "no-store",
+      });
+    }
+  }
+
   const authed = await isAuthenticated(req);
 
   if (reqPath.startsWith("/_next/data/")) {

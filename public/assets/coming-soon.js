@@ -5,7 +5,7 @@
   window.__comingSoonInstalled = true;
 
   var RIFA_ROUTE = "/loterias/fazendinha";
-  var ALLOWED = [RIFA_ROUTE, "/loterias/popular", "/cassino"];
+  var ALLOWED = [RIFA_ROUTE, "/loterias/popular", "/loterias/instantaneas", "/cassino"];
 
   function isBlocked(href) {
     if (!href) return false;

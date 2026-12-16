@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#16a34a" />
+<title>Bicho Instantâneo · Banca Diamante</title>
+<link rel="icon" type="image/png" href="/assets/brand/logo.png" />
+<style>
+  :root {
+    --green: #16a34a; --green-dark: #166534; --green-deep: #052e16;
+    --green-soft: #dcfce7; --green-bg: #f0fdf4; --text: #1f2937; --muted: #6b7280;
+    --card: #ffffff; --stroke: #e5e7eb; --radius: 18px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Nunito", sans-serif;
+    color: var(--text);
+    background: radial-gradient(900px 420px at 100% -10%, #dcfce7, transparent 60%), #f7fdf9;
+    padding-bottom: calc(24px + var(--safe-bottom));
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; background: var(--green); color: #fff;
+    box-shadow: 0 6px 18px rgba(22, 101, 52, .18);
+  }
+  header .back { background: none; border: 0; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; padding: 0 4px; }
+  header h1 { font-size: 16px; margin: 0; flex: 1; font-weight: 800; }
+  header .balance { background: rgba(255,255,255,.16); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 14px; }
+  .panel { background: var(--card); border: 1px solid var(--stroke); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+  .panel h2 { margin: 0 0 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .animals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .animal { border: 2px solid transparent; background: var(--green-bg); border-radius: 14px; padding: 6px 2px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; transition: transform .08s, border-color .15s, background .15s; }
+  .animal:active { transform: scale(.96); }
+  .animal img { width: 34px; height: 34px; object-fit: contain; }
+  .animal span { font-size: 9px; font-weight: 700; color: var(--green-dark); text-align: center; line-height: 1.05; }
+  .animal b { font-size: 9px; color: var(--muted); font-weight: 700; }
+  .animal.selected { border-color: var(--green); background: var(--green-soft); }
+  .values { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { border: 1px solid var(--stroke); background: #fff; border-radius: 999px; padding: 9px 14px; font-weight: 800; color: var(--green-dark); cursor: pointer; }
+  .chip.selected { background: var(--green); border-color: var(--green); color: #fff; }
+  .values input { width: 110px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--stroke); font-weight: 700; font-size: 15px; outline: none; }
+  .values input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+  .pay { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--muted); font-size: 13px; }
+  .pay b { color: var(--green-dark); font-size: 18px; }
+  .play {
+    width: 100%; margin-top: 12px; padding: 15px; border: 0; border-radius: 14px;
+    background: linear-gradient(180deg, #22c55e, var(--green)); color: #fff;
+    font-size: 16px; font-weight: 900; letter-spacing: .02em; cursor: pointer;
+    box-shadow: 0 10px 24px rgba(22, 163, 74, .25);
+  }
+  .play:disabled { opacity: .6; cursor: wait; }
+  .draw { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .prize { background: var(--green-bg); border-radius: 12px; padding: 8px 2px; text-align: center; opacity: 0; transform: translateY(8px) scale(.9); transition: .28s ease; }
+  .prize.show { opacity: 1; transform: none; }
+  .prize img { width: 26px; height: 26px; object-fit: contain; display: block; margin: 0 auto 2px; }
+  .prize .num { font-weight: 900; font-size: 13px; letter-spacing: .04em; }
+  .prize .pos { font-size: 9px; color: var(--muted); font-weight: 700; }
+  .prize.hit { background: #fef9c3; box-shadow: inset 0 0 0 2px #facc15; }
+  .result { text-align: center; padding: 8px 4px 2px; }
+  .result .title { font-size: 22px; font-weight: 900; margin: 6px 0 2px; }
+  .result .sub { color: var(--muted); font-size: 13px; }
+  .result.win .title { color: var(--green); }
+  .result.lose .title { color: #b91c1c; }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 8px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <button class="back" type="button" aria-label="Voltar" onclick="if(history.length>1)history.back();else location.href='/'">&#8249;</button>
+  <h1>Bicho Instantâneo</h1>
+  <span class="balance" id="balance">—</span>
+</header>
+<main>
+  <div class="panel" id="tablePanel">
+    <h2>Escolha seu bicho</h2>
+    <div class="animals" id="animals"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Valor da jogada</h2>
+    <div class="values" id="values">
+      <button class="chip" data-cents="100">R$ 1</button>
+      <button class="chip" data-cents="200">R$ 2</button>
+      <button class="chip" data-cents="500">R$ 5</button>
+      <button class="chip" data-cents="1000">R$ 10</button>
+      <input id="custom" inputmode="decimal" placeholder="Outro" />
+    </div>
+    <div class="pay"><span>Se acertar o bicho no 1º ao 5º prêmio paga <b id="mult">4x</b></span><b id="total">R$ 1,00</b></div>
+    <button class="play" id="play" type="button">Jogar agora</button>
+    <div class="hint">O sorteio sai na hora, com 5 prêmios. Acertou o animal em qualquer um deles, ganha o multiplicador da tabela do bicho.</div>
+  </div>
+
+  <div class="panel hidden" id="resultPanel">
+    <h2>Resultado</h2>
+    <div class="draw" id="draw"></div>
+    <div class="result" id="result"></div>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var state = { animal: null, cents: 100, multiplier: 4, playing: false, balance: null };
+
+  function $(s) { return document.querySelector(s); }
+  function brl(c) { return (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
+  async function api(path, opts) {
+    var res = await fetch("/api/gateway" + path, Object.assign({ credentials: "same-origin", headers: { "Content-Type": "application/json" } }, opts || {}));
+    var body = null;
+    try { body = await res.json(); } catch (e) {}
+    if (res.status === 401) { location.href = "/login"; throw new Error("login"); }
+    if (!res.ok) throw new Error((body && body.message) || "Erro " + res.status);
+    return body || {};
+  }
+  function setBalance(cents) {
+    state.balance = cents;
+    $("#balance").textContent = brl(cents);
+  }
+  function renderTotal() { $("#total").textContent = brl(state.cents); }
+
+  async function loadBalance() {
+    try { var b = await fetch("/api/gateway/wallet/balance", { credentials: "same-origin" }); if (b.ok) { var d = await b.json(); if (d && d.balance) setBalance(d.balance.value); } } catch (e) {}
+  }
+
+  async function loadConfig() {
+    var cfg = await api("/instant/config");
+    state.multiplier = cfg.multiplier || 4;
+    $("#mult").textContent = state.multiplier + "x";
+    var box = $("#animals");
+    box.innerHTML = cfg.animals.map(function (a) {
+      return '<button type="button" class="animal" data-group="' + a.group + '">' +
+        '<img src="' + a.icon + '" alt="' + a.name + '" loading="lazy" onerror="this.remove()">' +
+        "<span>" + a.name + "</span><b>" + String(a.group).padStart(2, "0") + "</b></button>";
+    }).join("");
+    box.querySelectorAll(".animal").forEach(function (el) {
+      el.addEventListener("click", function () {
+        box.querySelectorAll(".animal").forEach(function (x) { x.classList.remove("selected"); });
+        el.classList.add("selected");
+        state.animal = Number(el.dataset.group);
+      });
+    });
+  }
+
+  $("#values").addEventListener("click", function (ev) {
+    var chip = ev.target.closest(".chip");
+    if (!chip) return;
+    document.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("selected"); });
+    chip.classList.add("selected");
+    $("#custom").value = "";
+    state.cents = Number(chip.dataset.cents);
+    renderTotal();
+  });
+  $("#custom").addEventListener("input", function () {
+    document.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("selected"); });
+    var n = Number(String(this.value).replace(/[^0-9,.]/g, "").replace(/\./g, "").replace(",", "."));
+    state.cents = Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+    renderTotal();
+  });
+
+  function animalIcon(group) {
+    return "/mirror/image.boxnary.com/web/common/game/animals/images/" + String(group).padStart(2, "0") + ".png";
+  }
+
+  function showResult(r) {
+    $("#resultPanel").classList.remove("hidden");
+    var box = $("#draw");
+    box.innerHTML = r.draw.map(function (p, i) {
+      var hit = String(Number(p.group)) === String(r.animal);
+      return '<div class="prize' + (hit ? " hit" : "") + '" data-i="' + i + '">' +
+        '<img src="' + animalIcon(Number(p.group)) + '" alt="" onerror="this.remove()">' +
+        '<div class="num">' + p.number + "</div><div class=\"pos\">" + p.group + "º</div></div>";
+    }).join("");
+    box.querySelectorAll(".prize").forEach(function (el, i) {
+      setTimeout(function () { el.classList.add("show"); }, 120 * i);
+    });
+    var res = $("#result");
+    var won = Number(r.prizeCents) > 0;
+    res.className = "result " + (won ? "win" : "lose");
+    setTimeout(function () {
+      res.innerHTML = won
+        ? '<div class="title">Você ganhou ' + brl(r.prizeCents) + "!</div><div class=\"sub\">" + r.animalName + " saiu no " + r.position + "º prêmio</div>"
+        : '<div class="title">Não foi dessa vez</div><div class="sub">Seu bicho: ' + r.animalName + ". Tente de novo!</div>";
+      if (r.balanceCents != null) setBalance(r.balanceCents);
+    }, 700);
+  }
+
+  $("#play").addEventListener("click", async function () {
+    if (state.playing) return;
+    if (!state.animal) { alert("Escolha um bicho primeiro."); return; }
+    if (!state.cents || state.cents < 100) { alert("Valor mínimo de R$ 1,00."); return; }
+    state.playing = true;
+    var btn = $("#play");
+    btn.disabled = true;
+    btn.textContent = "Sorteando…";
+    $("#resultPanel").classList.add("hidden");
+    try {
+      var r = await api("/instant/play", { method: "POST", body: JSON.stringify({ animal: state.animal, amountCents: state.cents }) });
+      showResult(r);
+    } catch (e) {
+      alert(e.message || "Não foi possível jogar.");
+    } finally {
+      state.playing = false;
+      btn.disabled = false;
+      btn.textContent = "Jogar agora";
+      loadBalance();
+    }
+  });
+
+  loadConfig().catch(function (e) { if (e && e.message !== "login") alert(e.message); });
+  loadBalance();
+  renderTotal();
+})();
+</script>
+</body>
+</html>
