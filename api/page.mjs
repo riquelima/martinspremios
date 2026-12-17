@@ -387,6 +387,23 @@ function patchSportsData(html, req) {
   });
 }
 
+// Mesma correção do /saque, na rota de dados (navegação interna do app/PWA).
+async function patchWithdrawJson(text, req) {
+  try {
+    const cookies = parseCookies(req.headers.cookie || "");
+    if (!cookies.mp_session) return text;
+    const live = await getWithdrawPageData(cookies.mp_session);
+    if (!live) return text;
+    const data = JSON.parse(text);
+    if (!data || !data.pageProps) return text;
+    data.pageProps.walletBalance = live.walletBalance;
+    data.pageProps.withdrawHistory = live.withdrawHistory;
+    return JSON.stringify(data);
+  } catch {
+    return text;
+  }
+}
+
 async function patchWithdrawData(html, req) {
   const cookies = parseCookies(req.headers.cookie || "");
   if (!cookies.mp_session) return html;
@@ -520,6 +537,7 @@ export default async function handler(req, res) {
       let patched = applyBrandGreen(await patchCasinoLobbyData(text));
       if (rest.includes("fazendinha")) patched = await patchFazendinhaText(patched);
       if (rest.includes("loterias/popular") || rest.includes("cotacoes")) patched = await patchPopularPayouts(patched);
+      if (rest.includes("saque")) patched = await patchWithdrawJson(patched, req);
       patched = mirrorBanners(patched, origin);
       return send(
         res,
