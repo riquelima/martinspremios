@@ -2074,10 +2074,9 @@
   async function renderAfiliados() {
     const r = await api("/admin/affiliates");
     $("#dyn-afiliados").innerHTML =
-      '<div class="panel"><div class="panel-head"><h3>Rede de indicação</h3><span class="muted">comissão estimada sobre o GGR dos indicados</span></div><div class="table-wrap">' +
+      '<div class="panel"><div class="panel-head"><h3>Rede de indicação</h3><span class="muted">comissão estimada sobre os prêmios dos indicados</span></div><div class="table-wrap">' +
       grid(["Afiliado", "Código", "%", "Indicados", "Depósitos", "GGR indicados", "Comissão est.", "Pago", "Saldo", ""], r.items, (a) => {
-        const ggr = Math.max(0, (a.friends_bets_cents || 0) - (a.friends_prizes_cents || 0));
-        const commission = Math.round(ggr * (Number(a.commission_rate) || 0) / 100);
+        const commission = Math.round((a.friends_prizes_cents || 0) * (Number(a.commission_rate) || 0) / 100);
         return "<tr><td>" + esc(a.name || a.id) + "</td><td class=\"mono\">" + esc(a.referral_code || "—") + "</td><td>" + (a.commission_rate || 0) +
           "</td><td class=\"num\">" + a.friends + "</td><td class=\"num\">" + money(a.friends_deposits_cents) +
           "</td><td class=\"num\">" + money(ggr) + "</td><td class=\"num\">" + money(commission) +
