@@ -29,7 +29,8 @@
     var frame = document.createElement("iframe");
     frame.src =
       "/splash?prize=" + encodeURIComponent(String(prize.prizeCents || 0)) +
-      "&ticket=" + encodeURIComponent(String(prize.ticketNumber || ""));
+      "&ticket=" + encodeURIComponent(String(prize.ticketNumber || "")) +
+      (prize.title ? "&title=" + encodeURIComponent(String(prize.title)) : "");
     frame.style.cssText = "width:100%;height:100%;border:0;display:block;background:#04240f";
     frame.setAttribute("title", "Você ganhou!");
     overlay.appendChild(frame);
