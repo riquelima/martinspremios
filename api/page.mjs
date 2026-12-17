@@ -549,6 +549,17 @@ export default async function handler(req, res) {
     }
   }
 
+  // Link de convite (/convite/CODIGO): pessoa convidada vai direto ao cadastro
+  // com o código de indicação preenchido.
+  if (reqPath === "/convite" || reqPath.startsWith("/convite/")) {
+    const code = reqPath.slice("/convite/".length).split("/")[0].split("?")[0].trim();
+    const qs = code ? `?invitationCode=${encodeURIComponent(code)}` : "";
+    return send(res, 302, "", "text/plain; charset=utf-8", {
+      Location: `/cadastro${qs}`,
+      "Cache-Control": "no-store",
+    });
+  }
+
   // A tela de bingo do clone não tem backend; os jogos de bingo vêm do agregador,
   // dentro do cassino. Encaminha /bingo para a categoria correspondente.
   if (reqPath === "/bingo" || reqPath.startsWith("/bingo/")) {
@@ -570,7 +581,7 @@ export default async function handler(req, res) {
       isAppRoute(reqPath) && !reqPath.startsWith("/admin") && !reqPath.startsWith("/chat")
         ? html.replace(
             /<\/body>/i,
-            '<script defer src="/assets/chat-nav.js?v=9"></script><script defer src="/assets/invite-whatsapp.js?v=3"></script><script defer src="/assets/app-mobile.js?v=6"></script><script defer src="/assets/live-balance.js?v=5"></script><script defer src="/assets/avatar.js?v=4"></script><script defer src="/assets/coming-soon.js?v=2"></script><script defer src="/assets/install-app.js?v=1"></script><script defer src="/assets/push.js?v=1"></script><script defer src="/assets/prize-splash.js?v=1"></script>' +
+            '<script defer src="/assets/chat-nav.js?v=9"></script><script defer src="/assets/app-mobile.js?v=6"></script><script defer src="/assets/live-balance.js?v=5"></script><script defer src="/assets/avatar.js?v=4"></script><script defer src="/assets/coming-soon.js?v=2"></script><script defer src="/assets/install-app.js?v=1"></script><script defer src="/assets/push.js?v=1"></script><script defer src="/assets/prize-splash.js?v=1"></script>' +
               (reqPath.startsWith("/resultados") ? '<script defer src="/assets/caixa-results.js?v=1"></script>' : "") +
               (reqPath.startsWith("/esportes") ? '<script defer src="/assets/sports-betby.js?v=1"></script>' : "") +
               (reqPath.startsWith("/saque") ? '<script defer src="/assets/withdraw-live.js?v=1"></script>' : "") +
