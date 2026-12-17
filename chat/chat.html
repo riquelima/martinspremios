@@ -39,7 +39,7 @@
     background: var(--bg);
     -webkit-font-smoothing: antialiased;
     display: flex; flex-direction: column;
-    height: 100dvh;
+    height: var(--vvh, 100dvh);
     overflow: hidden;
   }
   button { font: inherit; color: inherit; cursor: pointer; }
@@ -677,6 +677,19 @@
       }
     }
   })();
+})();
+</script>
+<script>
+/* Mantém o campo de mensagem acima do teclado no iOS/Android. */
+(function () {
+  var vv = window.visualViewport;
+  if (!vv) return;
+  function fit() {
+    document.documentElement.style.setProperty("--vvh", vv.height + "px");
+  }
+  vv.addEventListener("resize", fit);
+  vv.addEventListener("scroll", fit);
+  fit();
 })();
 </script>
 </body>

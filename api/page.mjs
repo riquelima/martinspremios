@@ -292,9 +292,38 @@ export const THEME_CSS =
   "--brand-90-contrast:#052e16;--brand-95-contrast:#052e16;" +
   "}";
 
+const MOBILE_CSS =
+  "@media (max-width:899px){input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{font-size:16px!important}}" +
+  "a,button,[role=button]{-webkit-tap-highlight-color:transparent}" +
+  "nav a,nav button,[class*=menuButton]{-webkit-touch-callout:none}" +
+  "img{-webkit-user-drag:none}" +
+  "[data-bd-balance-chip]{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}";
+
+// Ajustes de PWA/mobile no <head>: manifest, tema verde, tags da Apple.
+function patchMobileHead(html) {
+  if (!html) return html;
+  let out = html;
+  if (!/rel="manifest"/i.test(out)) {
+    out = out.replace(/<\/head>/i, '<link rel="manifest" href="/manifest.json" /></head>');
+  }
+  if (/<meta name="theme-color"/i.test(out)) {
+    out = out.replace(/<meta name="theme-color"[^>]*>/gi, '<meta name="theme-color" content="#166534" />');
+  } else {
+    out = out.replace(/<\/head>/i, '<meta name="theme-color" content="#166534" /></head>');
+  }
+  const apple = [];
+  if (!/apple-mobile-web-app-capable/i.test(out)) apple.push('<meta name="apple-mobile-web-app-capable" content="yes" />');
+  if (!/apple-mobile-web-app-status-bar-style/i.test(out)) apple.push('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />');
+  if (apple.length) out = out.replace(/<\/head>/i, apple.join("") + "</head>");
+  return out;
+}
+
 function injectTheme(html) {
   if (!html || html.includes('id="bd-theme"')) return html;
-  return html.replace(/<\/head>/i, `<style id="bd-theme">${THEME_CSS}</style></head>`);
+  return html.replace(
+    /<\/head>/i,
+    `<style id="bd-theme">${THEME_CSS}${MOBILE_CSS}</style></head>`
+  );
 }
 
 // A paleta do app também vem nos dados (estilos inline), que vencem o :root do CSS.
@@ -566,7 +595,7 @@ export default async function handler(req, res) {
       pageHeaders["Clear-Site-Data"] = '"cache", "storage"';
     }
     finalHtml = mirrorBanners(finalHtml, origin);
-    return send(res, 200, injectTheme(applyBrandGreen(finalHtml)), "text/html; charset=utf-8", pageHeaders);
+    return send(res, 200, injectTheme(patchMobileHead(applyBrandGreen(finalHtml))), "text/html; charset=utf-8", pageHeaders);
   }
 
   // Fallback for static files if invoked directly without CDN hit

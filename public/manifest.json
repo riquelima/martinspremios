@@ -1,1 +1,66 @@
-{"id":"/","name":"Banca Diamante","short_name":"Banca Diamante","description":"Plataforma de apostas em loterias com resultados em tempo real","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#166534","orientation":"portrait-primary","scope":"/","lang":"pt-BR","categories":["entertainment","games"],"icons":[{"src":"/assets/brand/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/assets/brand/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"/assets/brand/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+{
+  "id": "/",
+  "name": "Banca Diamante",
+  "short_name": "Banca Diamante",
+  "description": "Plataforma de apostas em loterias com resultados em tempo real",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#166534",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "pt-BR",
+  "categories": [
+    "entertainment",
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "/assets/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/brand/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Fazer aposta",
+      "short_name": "Apostar",
+      "url": "/loterias/popular",
+      "icons": [
+        {
+          "src": "/assets/brand/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Depositar",
+      "short_name": "Depósito",
+      "url": "/deposito",
+      "icons": [
+        {
+          "src": "/assets/brand/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
