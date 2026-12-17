@@ -609,7 +609,7 @@ export default async function handler(req, res) {
       isAppRoute(reqPath) && !reqPath.startsWith("/admin") && !reqPath.startsWith("/chat")
         ? html.replace(
             /<\/body>/i,
-            '<script defer src="/assets/chat-nav.js?v=9"></script><script defer src="/assets/app-mobile.js?v=6"></script><script defer src="/assets/live-balance.js?v=5"></script><script defer src="/assets/avatar.js?v=4"></script><script defer src="/assets/coming-soon.js?v=2"></script><script defer src="/assets/install-app.js?v=1"></script><script defer src="/assets/push.js?v=1"></script><script defer src="/assets/prize-splash.js?v=2"></script>' +
+            '<script defer src="/assets/chat-nav.js?v=9"></script><script defer src="/assets/app-mobile.js?v=6"></script><script defer src="/assets/live-balance.js?v=5"></script><script defer src="/assets/avatar.js?v=4"></script><script defer src="/assets/coming-soon.js?v=2"></script><script defer src="/assets/install-app.js?v=1"></script><script defer src="/assets/push.js?v=1"></script><script defer src="/assets/prize-splash.js?v=3"></script>' +
               (reqPath.startsWith("/resultados") ? '<script defer src="/assets/caixa-results.js?v=1"></script>' : "") +
               (reqPath.startsWith("/esportes") ? '<script defer src="/assets/sports-betby.js?v=1"></script>' : "") +
               (reqPath.startsWith("/saque") ? '<script defer src="/assets/withdraw-live.js?v=1"></script>' : "") +
