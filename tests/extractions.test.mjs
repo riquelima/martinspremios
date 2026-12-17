@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildTodayExtractions } from "../lib/extractions.mjs";
+import { buildExtractions, buildTodayExtractions } from "../lib/extractions.mjs";
 
 const byDate = {
   "2026-12-04": [
@@ -42,6 +42,17 @@ test("filtra apenas Bahia (e Federal quando pedido)", () => {
   assert.deepEqual(so["2026-12-16"].map((x) => x.title), ["10:00 PT BA"]);
   const comFederal = buildTodayExtractions(catalogo, "2026-12-16", { categories: ["BAHIA"], keepFederal: true });
   assert.deepEqual(comFederal["2026-12-16"].map((x) => x.title), ["10:00 PT BA", "19:00 FEDERAL"]);
+});
+
+test("gera hoje + 7 dias com bloqueios recalculados", () => {
+  const out = buildExtractions(byDate, "2026-12-16", { days: 8 });
+  const dias = Object.keys(out);
+  assert.equal(dias.length, 8);
+  assert.equal(dias[0], "2026-12-16");
+  assert.equal(dias[7], "2026-12-23");
+  assert.ok(out["2026-12-23"].every((x) => x.date === "2026-12-23"));
+  const pt = out["2026-12-17"].find((x) => x.title === "21:00 PT RJ");
+  assert.equal(pt.blockingDateTime, "2026-12-17T23:55:00.000Z");
 });
 
 test("catálogo vazio devolve vazio", () => {
