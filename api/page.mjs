@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getWithdrawPageData, getFazendinhaCatalog, getPopularGamesMerged, getPopularExtractions } from "../lib/supabase-backend.mjs";
+import { getWithdrawPageData, getFazendinhaCatalog, getPopularGamesMerged, getPopularExtractions, callRpc } from "../lib/supabase-backend.mjs";
 import { listSysGames, sysConfigured, toLobbyCatalog } from "../lib/casino.mjs";
 import {
   absolutizeBrandUrl,
@@ -387,6 +387,33 @@ function patchSportsData(html, req) {
   });
 }
 
+// Código de indicação do usuário logado: o generalData vem hidratado da captura
+// original (código da A Nacional), então reescrevemos com o código do nosso banco.
+const affiliateCodeCache = new Map(); // token -> { ts, code }
+async function referralCodeFor(req) {
+  try {
+    const cookies = parseCookies(req.headers.cookie || "");
+    const token = cookies.mp_session;
+    if (!token) return null;
+    const hit = affiliateCodeCache.get(token);
+    if (hit && Date.now() - hit.ts < 60_000) return hit.code;
+    const r = await callRpc("mp_rpc_session_user", { p_token: token });
+    const code = r?.user?.referralCode || r?.user?.referral_code || null;
+    affiliateCodeCache.set(token, { ts: Date.now(), code });
+    return code;
+  } catch {
+    return null;
+  }
+}
+
+async function patchAffiliateCodes(text, req) {
+  const code = await referralCodeFor(req);
+  if (!code) return text;
+  return text
+    .replace(/"referralCode":"[A-Za-z0-9]+"/g, `"referralCode":"${code}"`)
+    .replace(/"invitationCode":"[A-Za-z0-9]+"/g, `"invitationCode":"${code}"`);
+}
+
 // Mesma correção do /saque, na rota de dados (navegação interna do app/PWA).
 async function patchWithdrawJson(text, req) {
   try {
@@ -538,6 +565,7 @@ export default async function handler(req, res) {
       if (rest.includes("fazendinha")) patched = await patchFazendinhaText(patched);
       if (rest.includes("loterias/popular") || rest.includes("cotacoes")) patched = await patchPopularPayouts(patched);
       if (rest.includes("saque")) patched = await patchWithdrawJson(patched, req);
+      if (authed) patched = await patchAffiliateCodes(patched, req);
       patched = mirrorBanners(patched, origin);
       return send(
         res,
@@ -591,6 +619,9 @@ export default async function handler(req, res) {
           )
         : html;
     let finalHtml = withChatNav;
+    if (authed && isAppRoute(reqPath)) {
+      finalHtml = await patchAffiliateCodes(finalHtml, req);
+    }
     if (reqPath === "/saque" || reqPath === "/saque/") {
       finalHtml = await patchWithdrawData(finalHtml, req);
     } else if (reqPath === "/esportes" || reqPath.startsWith("/esportes/")) {
