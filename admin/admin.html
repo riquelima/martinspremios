@@ -1537,6 +1537,7 @@
     "raffle-create": () => createRaffle(),
     "raffle-tickets": (id) => loadRaffleTickets(id),
     "raffle-draw": (id) => drawRaffle(id),
+    "raffle-draw-random": (id) => drawRaffleRandom(id),
     "raffle-close": (id) => updateRaffle(id, { status: "closed" }),
     "affiliate-pay": (id) => payAffiliate(id),
     "settings-save": () => saveSettings(),
@@ -2004,6 +2005,7 @@
         "</td><td>" + (x.winnerNumber != null ? "#" + x.winnerNumber : "—") + "</td><td><div class=\"row\">" +
         '<button class="btn btn-sm" data-dyn="raffle-tickets:' + x.id + '">Números</button>' +
         (x.status !== "drawn" ? '<button class="btn btn-sm btn-soft" data-dyn="raffle-draw:' + x.id + '">Sortear</button>' : "") +
+        (x.status !== "drawn" ? '<button class="btn btn-sm btn-soft" data-dyn="raffle-draw-random:' + x.id + '">Aleatório</button>' : "") +
         (x.status === "active" ? '<button class="btn btn-sm" data-dyn="raffle-close:' + x.id + '">Fechar</button>' : "") +
         "</div></td></tr>",
       "Nenhuma rifa criada"
@@ -2047,6 +2049,18 @@
     if (!confirm("Confirmar sorteio do número " + number + "? O prêmio será creditado ao dono.")) return;
     const r = await post("/admin/raffles/draw", { id: Number(id), number });
     toast(r.winnerUserId ? "Prêmio de " + money(r.prizeCents) + " creditado ao ganhador" : "Rifa sorteada sem ganhador");
+    await loadRaffles();
+  }
+
+  async function drawRaffleRandom(id) {
+    // sorteia entre os números efetivamente vendidos, para garantir ganhador
+    const r = await api("/admin/raffles/tickets?id=" + encodeURIComponent(id));
+    const numeros = (r.items || []).map((t) => Number(t.number)).filter((n) => Number.isInteger(n));
+    if (!numeros.length) return toast("Nenhum número vendido ainda", true);
+    const number = numeros[Math.floor(Math.random() * numeros.length)];
+    if (!confirm("Sortear o número " + number + " (aleatório entre os vendidos)? O prêmio será creditado ao dono.")) return;
+    const d = await post("/admin/raffles/draw", { id: Number(id), number });
+    toast(d.winnerUserId ? "Prêmio de " + money(d.prizeCents) + " creditado ao ganhador" : "Rifa sorteada sem ganhador");
     await loadRaffles();
   }
 
