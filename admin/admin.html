@@ -753,6 +753,7 @@
         ["ID", (u) => u.id],
         ["Nome", (u) => [u.name, u.surname].filter(Boolean).join(" ")],
         ["CPF", (u) => u.cpf],
+        ["Telefone", (u) => [u.areaCode, u.phone].filter(Boolean).join(" ")],
         ["E-mail", (u) => u.email],
         ["Login", (u) => u.login],
         ["Saldo (R$)", (u) => reais(u.balanceCents)],
