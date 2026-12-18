@@ -484,6 +484,7 @@
           <div class="panel-head">
             <h3>Usuários</h3>
             <input class="search" id="userSearch" placeholder="Buscar nome, CPF, e-mail" />
+            <button class="btn btn-sm" id="usersExport" title="Baixar a lista em CSV (abre no Excel)">Exportar CSV</button>
           </div>
           <div class="table-wrap" id="usersTable"></div>
         </div>
@@ -812,6 +813,56 @@
       $("#usersTable").querySelectorAll("[data-user]").forEach((b) => b.addEventListener("click", () => openUser(b.dataset.user)));
     } catch (e) { toast(e.message, true); }
   }
+
+  // Exporta a lista de usuários (leads) em CSV compatível com Excel pt-BR.
+  async function exportUsersCsv() {
+    const btn = $("#usersExport");
+    btn.disabled = true;
+    try {
+      const q = encodeURIComponent($("#userSearch").value.trim());
+      const todos = [];
+      let offset = 0;
+      let total = null;
+      while (total === null || todos.length < total) {
+        const r = await api("/admin/users?limit=200&offset=" + offset + "&search=" + q);
+        const items = r.items || [];
+        total = Number(r.total || 0);
+        if (!items.length) break;
+        todos.push(...items);
+        offset += items.length;
+      }
+      const celula = (v) => {
+        const s = v == null ? "" : String(v);
+        return /[";,\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      };
+      const reais = (cents) => (Number(cents || 0) / 100).toFixed(2).replace(".", ",");
+      const cols = [
+        ["ID", (u) => u.id],
+        ["Nome", (u) => [u.name, u.surname].filter(Boolean).join(" ")],
+        ["CPF", (u) => u.cpf],
+        ["E-mail", (u) => u.email],
+        ["Login", (u) => u.login],
+        ["Saldo (R$)", (u) => reais(u.balanceCents)],
+        ["Apostas", (u) => u.tickets || 0],
+        ["Primeiro depósito", (u) => (u.firstDeposit ? "Sim" : "Não")],
+        ["Cadastrado em", (u) => (u.createdAt ? new Date(u.createdAt).toLocaleString("pt-BR") : "")],
+      ];
+      const linhas = [cols.map((c) => c[0]).join(";"), ...todos.map((u) => cols.map((c) => celula(c[1](u))).join(";"))];
+      const csv = "\ufeff" + linhas.join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "usuarios-" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast(todos.length + " usuário(s) exportado(s)");
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $("#usersExport").addEventListener("click", exportUsersCsv);
 
   async function openUser(id) {
     try {
