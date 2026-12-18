@@ -4,10 +4,6 @@
   "outputDirectory": ".vercel_public",
   "crons": [
     {
-      "path": "/api/cron/chat-cleanup",
-      "schedule": "0 3 * * *"
-    },
-    {
       "path": "/api/cron/settle-popular",
       "schedule": "30 1 * * *"
     }
