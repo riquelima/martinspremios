@@ -431,6 +431,44 @@ async function patchWithdrawJson(text, req) {
   }
 }
 
+// Depósito: sem a seção de bônus e com limite maior para o valor digitado.
+const DEPOSIT_MAX_CENTS = 500000; // R$ 5.000,00
+function patchaDepositoProps(props) {
+  if (!props) return;
+  props.promotions = [];
+  const fixMax = (o) => {
+    if (!o || typeof o !== "object") return;
+    if (o.valorMax != null && Number(o.valorMax) <= 50000) o.valorMax = DEPOSIT_MAX_CENTS;
+    for (const v of Object.values(o)) fixMax(v);
+  };
+  fixMax(props.paymentMethods);
+}
+
+async function patchDepositData(html) {
+  const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+  if (!m) return html;
+  try {
+    const data = JSON.parse(m[1]);
+    patchaDepositoProps(data && data.props && data.props.pageProps);
+    const json = JSON.stringify(data).replace(/<\/script/gi, "<\\/script");
+    return html
+      .replace(m[0], `<script id="__NEXT_DATA__" type="application/json">${json}</script>`)
+      .replace(/<\/head>/i, '<style>[class*="promotionsSection"]{display:none!important}</style></head>');
+  } catch {
+    return html;
+  }
+}
+
+async function patchDepositJson(text) {
+  try {
+    const data = JSON.parse(text);
+    patchaDepositoProps(data && data.props && data.props.pageProps);
+    return JSON.stringify(data);
+  } catch {
+    return text;
+  }
+}
+
 async function patchWithdrawData(html, req) {
   const cookies = parseCookies(req.headers.cookie || "");
   if (!cookies.mp_session) return html;
@@ -561,6 +599,7 @@ export default async function handler(req, res) {
       if (rest.includes("fazendinha")) patched = await patchFazendinhaText(patched);
       if (rest.includes("loterias/popular") || rest.includes("cotacoes")) patched = await patchPopularPayouts(patched);
       if (rest.includes("saque")) patched = await patchWithdrawJson(patched, req);
+      if (rest.includes("deposito")) patched = await patchDepositJson(patched);
       if (authed) patched = await patchAffiliateCodes(patched, req);
       patched = mirrorBanners(patched, origin);
       return send(
@@ -620,6 +659,8 @@ export default async function handler(req, res) {
     }
     if (reqPath === "/saque" || reqPath === "/saque/") {
       finalHtml = await patchWithdrawData(finalHtml, req);
+    } else if (reqPath === "/deposito" || reqPath === "/deposito/") {
+      finalHtml = await patchDepositData(finalHtml);
     } else if (reqPath === "/esportes" || reqPath.startsWith("/esportes/")) {
       finalHtml = patchSportsData(finalHtml, req);
     } else if (reqPath === "/loterias/bichos-atrasados" || reqPath.startsWith("/loterias/bichos-atrasados/")) {
