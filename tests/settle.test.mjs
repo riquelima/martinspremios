@@ -251,3 +251,11 @@ test("matchExtraction acha o sorteio da mesma data até 45 min depois", () => {
   const miss = matchExtraction({ date: "2026-12-10", description: "10:00 PT BA" }, draws);
   assert.equal(miss, null);
 });
+
+test("matchExtraction acha sorteio noturno (21:20 BRT = 00:20 UTC do dia seguinte)", () => {
+  const draws = [{ extractionTime: "2026-12-19T00:20:00.000Z", extractionName: "PARATODOS" }];
+  const hit = matchExtraction({ date: "2026-12-18", description: "21:00 PT BA" }, draws);
+  assert.equal(hit?.extractionTime, "2026-12-19T00:20:00.000Z");
+  const miss = matchExtraction({ date: "2026-12-19", description: "21:00 PT BA" }, draws);
+  assert.equal(miss, null);
+});

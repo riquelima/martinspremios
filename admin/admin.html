@@ -1236,6 +1236,7 @@
     "raffle-draw": (id) => drawRaffle(id),
     "raffle-draw-random": (id) => drawRaffleRandom(id),
     "raffle-close": (id) => updateRaffle(id, { status: "closed" }),
+    "raffle-reopen": (id) => reopenRaffle(id),
     "affiliate-pay": (id) => payAffiliate(id),
     "settings-save": () => saveSettings(),
     "betby-round": () => lookupBetbyRound(),
@@ -1700,20 +1701,32 @@
   async function loadRaffles() {
     const r = await api("/admin/raffles");
     $("#raffleList").innerHTML = grid(
-      ["#", "Título", "Status", "Vendidos", "Arrecadado", "Prêmio", "Ganhador", ""],
+      ["#", "Título", "Status", "Sorteio", "Vendidos", "Arrecadado", "Prêmio", "Ganhador", ""],
       r.items,
       (x) =>
-        "<tr><td class=\"mono\">" + x.id + "</td><td>" + esc(x.title) + "</td><td>" + pill(x.status) + "</td><td>" +
+        "<tr><td class=\"mono\">" + x.id + "</td><td>" + esc(x.title) + "</td><td>" + rafflePill(x.status) + "</td><td class=\"muted\">" + (x.drawAt ? dt(x.drawAt) : "—") + "</td><td>" +
         (x.sold || 0) + "/" + (x.totalNumbers || 0) + "</td><td>" + money(x.collectedCents) + "</td><td>" + money(x.prizeCents) +
         "</td><td>" + (x.winnerNumber != null ? "#" + x.winnerNumber : "—") + "</td><td><div class=\"row\">" +
         '<button class="btn btn-sm" data-dyn="raffle-tickets:' + x.id + '">Números</button>' +
         (x.status !== "drawn" ? '<button class="btn btn-sm btn-soft" data-dyn="raffle-draw:' + x.id + '">Sortear</button>' : "") +
         (x.status !== "drawn" ? '<button class="btn btn-sm btn-soft" data-dyn="raffle-draw-random:' + x.id + '">Aleatório</button>' : "") +
         (x.status === "active" ? '<button class="btn btn-sm" data-dyn="raffle-close:' + x.id + '">Fechar</button>' : "") +
+        (x.status === "closed" || x.status === "cancelled" ? '<button class="btn btn-sm btn-soft" data-dyn="raffle-reopen:' + x.id + '">Reabrir</button>' : "") +
         "</div></td></tr>",
       "Nenhuma rifa criada"
     );
   }
+
+  const RAFFLE_STATUS = {
+    active: { label: "Ativa", cls: "approved" },
+    closed: { label: "Fechada", cls: "pending" },
+    drawn: { label: "Sorteada", cls: "paid" },
+    cancelled: { label: "Cancelada", cls: "cancelled" },
+  };
+  const rafflePill = (st) => {
+    const info = RAFFLE_STATUS[st] || { label: st, cls: "" };
+    return '<span class="pill ' + info.cls + '">' + esc(info.label) + "</span>";
+  };
 
   async function createRaffle() {
     const grouping = { dezena: "Dezena", centena: "Centena", milhar: "Milhar", grupo: "Grupo", numero: "Número" }[$("#raTipo").value] || "Número";
@@ -1773,6 +1786,19 @@
     await post("/admin/raffles/update", { id: Number(id), patch });
     toast("Rifa atualizada");
     await loadRaffles();
+  }
+
+  async function reopenRaffle(id) {
+    const raw = prompt("Nova data e hora do sorteio (AAAA-MM-DD HH:MM):", "");
+    if (raw == null) return;
+    let patch = { status: "active" };
+    const txt = raw.trim();
+    if (txt) {
+      const data = new Date(txt.replace(" ", "T"));
+      if (Number.isNaN(data.getTime())) return toast("Data inválida", true);
+      patch.drawAt = data.toISOString();
+    }
+    await updateRaffle(id, patch);
   }
 
   /* ---------- Afiliados ---------- */
