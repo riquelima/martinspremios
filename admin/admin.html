@@ -978,8 +978,13 @@
     items = items || [];
     if (!items.length) return '<div class="empty">Nenhum saque</div>';
     return '<table><thead><tr><th>Data</th><th>Usuário</th><th class="num">Valor</th><th>Chave PIX</th><th>Status</th>' + (compact ? "" : "<th></th>") + "</tr></thead><tbody>" +
-      items.map((w) => "<tr><td class=\"muted\">" + dt(w.createdAt) + "</td><td>" + esc(w.userName || w.userId) + "</td><td class=\"num\">" + money(w.amountCents) + "</td><td class=\"mono\">" + esc(w.pixKey || "—") + "</td><td>" + pill(w.status) + "</td>" +
-        (compact ? "" : "<td><div class=\"row\">" + (w.status === "pending" ? "<button class=\"btn btn-sm btn-success\" data-wd-approve=\"" + w.id + "\">Pagar</button><button class=\"btn btn-sm btn-danger\" data-wd-reject=\"" + w.id + "\">Recusar</button>" : "") + "<button class=\"btn btn-sm btn-soft\" data-wd-check=\"" + w.id + "\">Verificar PIX</button>" + "</div></td>") + "</tr>").join("") +
+      items.map((w) => {
+        const pixInfo = w.payoutStatus
+          ? '<div class="muted" style="font-size:11px;margin-top:2px">PIX: ' + esc(w.payoutStatus) + (w.payoutMotivo ? " · " + esc(w.payoutMotivo) : "") + "</div>"
+          : "";
+        return "<tr><td class=\"muted\">" + dt(w.createdAt) + "</td><td>" + esc(w.userName || w.userId) + "</td><td class=\"num\">" + money(w.amountCents) + "</td><td class=\"mono\">" + esc(w.pixKey || "—") + "</td><td>" + pill(w.status) + pixInfo + "</td>" +
+          (compact ? "" : "<td><div class=\"row\">" + (w.status === "pending" ? "<button class=\"btn btn-sm btn-success\" data-wd-approve=\"" + w.id + "\">Pagar</button><button class=\"btn btn-sm btn-danger\" data-wd-reject=\"" + w.id + "\">Recusar</button><button class=\"btn btn-sm btn-soft\" data-wd-manual=\"" + w.id + "\">Marcar pago</button>" : "") + "<button class=\"btn btn-sm btn-soft\" data-wd-check=\"" + w.id + "\">Verificar PIX</button>" + "</div></td>") + "</tr>";
+      }).join("") +
       "</tbody></table>";
   }
   $("#wdFilter").addEventListener("change", loadWithdrawals);
@@ -991,19 +996,22 @@
       $("#withdrawalsTable").innerHTML = withdrawalsTable(r.items, false);
       $("#withdrawalsTable").querySelectorAll("[data-wd-approve]").forEach((b) => b.addEventListener("click", () => wdAction("approve", b.dataset.wdApprove)));
       $("#withdrawalsTable").querySelectorAll("[data-wd-reject]").forEach((b) => b.addEventListener("click", () => wdAction("reject", b.dataset.wdReject)));
+      $("#withdrawalsTable").querySelectorAll("[data-wd-manual]").forEach((b) => b.addEventListener("click", () => wdAction("approve", b.dataset.wdManual, true)));
       $("#withdrawalsTable").querySelectorAll("[data-wd-check]").forEach((b) => b.addEventListener("click", () => wdCheckPayout(b.dataset.wdCheck)));
     } catch (e) { toast(e.message, true); }
   }
-  async function wdAction(decision, id) {
-    const msg = decision === "approve"
-      ? "Pagar este saque pela Zetta Mx? O PIX será enviado agora para a chave do jogador."
-      : "Recusar e devolver o valor ao saldo do jogador?";
+  async function wdAction(decision, id, manual) {
+    const msg = manual
+      ? "Marcar este saque como PAGO manualmente (sem enviar PIX)? Use somente se o PIX já foi feito por fora."
+      : decision === "approve"
+        ? "Pagar este saque pela Zetta Mx? O PIX será enviado agora para a chave do jogador."
+        : "Recusar e devolver o valor ao saldo do jogador?";
     if (!confirm(msg)) return;
     try {
-      const r = await post("/admin/withdrawals/decision", { id: Number(id), decision });
+      const r = await post("/admin/withdrawals/decision", { id: Number(id), decision, manual: !!manual });
       if (decision === "approve") {
         const e2e = r && r.payout && r.payout.endToEndId;
-        toast(e2e ? "PIX enviado · E2E " + e2e : "Saque marcado como pago");
+        toast(manual ? "Saque marcado como pago (manual)" : e2e ? "PIX enviado · E2E " + e2e : "Saque marcado como pago");
       } else {
         toast("Saque recusado e estornado");
       }
