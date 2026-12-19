@@ -1682,12 +1682,18 @@
       '<div class="field"><label>Título</label><input id="raTitle" placeholder="Rifa iPhone 17"></div>' +
       '<div class="field"><label>Prêmio (descrição)</label><input id="raPrizeDesc" placeholder="iPhone 17 Pro"></div>' +
       '<div class="field"><label>Valor do prêmio (R$)</label><input id="raPrize" inputmode="decimal"></div>' +
-      '<div class="field"><label>Preço do número (R$)</label><input id="raPrice" inputmode="decimal" value="1.00"></div>' +
+      '<div class="field"><label>Preço do número (R$)</label><input id="raPrice" inputmode="decimal" value="1.89"></div>' +
+      '<div class="field"><label>Tipo de número</label><select id="raTipo"><option value="dezena">Dezena (00-99)</option><option value="centena">Centena (000-999)</option><option value="milhar">Milhar (0000-9999)</option><option value="grupo">Grupo (01-25)</option><option value="numero">Número (livre)</option></select></div>' +
       '<div class="field"><label>Total de números</label><input id="raTotal" inputmode="numeric" value="100"></div>' +
       '<div class="field"><label>Sorteio em</label><input id="raDrawAt" type="datetime-local"></div>' +
       "</div><button class=\"btn btn-primary btn-sm\" style=\"margin-top:12px\" data-dyn=\"raffle-create\">Criar rifa</button></div></div>" +
       '<div class="panel"><div class="panel-head"><h3>Rifas</h3></div><div class="table-wrap" id="raffleList"></div></div>' +
       '<div class="panel" id="raffleTicketsPanel" style="display:none"><div class="panel-head"><h3>Números vendidos</h3></div><div class="table-wrap" id="raffleTickets"></div></div>';
+    const totaisRifa = { dezena: 100, centena: 1000, milhar: 10000, grupo: 25 };
+    $("#raTipo").addEventListener("change", () => {
+      const n = totaisRifa[$("#raTipo").value];
+      if (n) $("#raTotal").value = n;
+    });
     await loadRaffles();
   }
 
@@ -1710,6 +1716,7 @@
   }
 
   async function createRaffle() {
+    const grouping = { dezena: "Dezena", centena: "Centena", milhar: "Milhar", grupo: "Grupo", numero: "Número" }[$("#raTipo").value] || "Número";
     const payload = {
       title: $("#raTitle").value.trim(),
       prizeDescription: $("#raPrizeDesc").value.trim(),
@@ -1717,6 +1724,7 @@
       priceCents: reaisToCents($("#raPrice").value) || 100,
       totalNumbers: numOrNull($("#raTotal").value) || 100,
       drawAt: $("#raDrawAt").value ? new Date($("#raDrawAt").value).toISOString() : null,
+      metadata: { grouping },
     };
     if (!payload.title) return toast("Informe o título", true);
     await post("/admin/raffles", payload);
